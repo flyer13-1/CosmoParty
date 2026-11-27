@@ -13,7 +13,8 @@
 
 - 設計書をもとにDBの作成
   - `game`(ゲーム名) / `level`(難易度) / `players`(プレイヤー) / `score`(スコア表)
-  - `score` に `idx_rank (game_id, level_id, score DESC)` を作成
+  - `score` に `idx_rank (game_id, level_id, score)` を作成
+    - ランキングは `score DESC` で並べるが、BTREEは逆方向スキャンができるので昇順のままで使える
 
 - 設計の見直し
   - `score.player`を `NOT NULL` `DEFAULT 'guest'` に変更
@@ -34,7 +35,7 @@
 
 - アプリ用ユーザの作成
   - ID　PASSWORDは[設定ファイル](.env)
-  - 権限：　`select` `insert` `index` `grant`
+  - 権限：　`select` `insert` `update` `delete`
 
 ## 2026-11-05
 

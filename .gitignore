@@ -2,6 +2,9 @@
 .metadata/
 Servers/
 
+# ---- Claude Codeの個人設定----
+.claude/
+
 # ---- プロジェクト内の除外----
 CosmoParty/build/
 

@@ -1,3 +1,17 @@
+-- =========================================================
+-- CosmoParty DB初期設定
+--
+-- 実行方法: 管理者ユーザー(root等)でこのファイルをそのまま流す。
+--           アプリユーザの実行権限は SELECT / INSERT / UPDATE / DELETE だけ。
+-- =========================================================
+
+CREATE DATABASE IF NOT EXISTS `cosmo_data`
+	CHARACTER SET utf8mb4
+	COLLATE utf8mb4_general_ci;
+
+USE `cosmo_data`;
+
+
 CREATE TABLE `game` (
 	`id` INT(11) NOT NULL AUTO_INCREMENT,
 	`name` VARCHAR(30) NOT NULL COLLATE 'utf8mb4_general_ci',
@@ -6,7 +20,7 @@ CREATE TABLE `game` (
 )
 COLLATE='utf8mb4_general_ci'
 ENGINE=InnoDB
-AUTO_INCREMENT=2
+AUTO_INCREMENT=1
 ;
 
 CREATE TABLE `level` (
@@ -17,7 +31,7 @@ CREATE TABLE `level` (
 )
 COLLATE='utf8mb4_general_ci'
 ENGINE=InnoDB
-AUTO_INCREMENT=4
+AUTO_INCREMENT=1
 ;
 
 CREATE TABLE `players` (
@@ -63,15 +77,16 @@ ENGINE=InnoDB
 
 
 -- 1. ゲスト用プレイヤー (score.player の DEFAULT 'guest' が参照するので最初に作る)
---    '!guest!' はコマンド入力できない文字なので、誰もログインできない
---    (CHECK制約は name='guest' を除外してあるので通る)
-INSERT INTO players (name, password, color) VALUES ('guest', 'guest', 0);
+--    guestはログイン認証を通さずに遊ぶための行なので、パスワードは使わない。
+--    password列が NOT NULL なので値を入れているだけのダミー。
+--    (CHECK制約は name='guest' を除外してあるので、この行だけは形式を問われず通る)
+INSERT INTO players (name, password, color) VALUES ('guest', '', 0);
 
 -- 2. 設定 (guest にも設定を持たせる場合だけ。lang='ja', vol=50 の既定値が入る)
 INSERT INTO settings (name) VALUES ('guest');
 
 -- 3. 難易度 (名前は仮。実際に使う名前に直す)
-INSERT INTO level (name) VALUES ('easy'), ('normal0'), ('hard');
+INSERT INTO level (name) VALUES ('easy'), ('normal'), ('hard');
 
 -- 4. ゲーム名 (gameConf.md の8本。作らないものは消す)
 INSERT INTO game (name) VALUES
