@@ -10,4 +10,6 @@
 ## 設計書類
 
 - [DB初期設定](init.sql)
-- [GAME](gameConf.md)
+- [GAME](gameConf.md)　**古いので非推奨**
+- [各モジュールの役割とできること](各モジュールの役割とできること.md)
+- [通知（notice.js）](notice.md)
