@@ -28,13 +28,6 @@ public class SetCon extends HttpServlet {
 	 * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
 	 */
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		// TODO Auto-generated method stub
-		response.getWriter().append("Served at: ").append(request.getContextPath());
-		
-		
-		
-		
-		
 		//タイトル画面
 		String forwardPath = "WEB-INF/jsp/Title.jsp";
 		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);

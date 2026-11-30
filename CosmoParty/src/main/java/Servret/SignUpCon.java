@@ -9,11 +9,11 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import DAO.player;
 import Model.PlayerJb;
+import Model.SignUpBO;
 
 @WebServlet("/SignUp")
-public class SignUp extends HttpServlet {
+public class SignUpCon extends HttpServlet {
 
 	@Override
 	protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -64,10 +64,41 @@ public class SignUp extends HttpServlet {
         }
 
 
+        // 桁数チェック (players.name は VARCHAR(30))
+        if(name.trim().length() > 30) {
+
+            request.setAttribute("nameError",
+                    "プレイヤー名は30文字以内で入力してください");
+
+            request.getRequestDispatcher("/WEB-INF/jsp/SignUp.jsp")
+                   .forward(request, response);
+
+            return;
+
+        }
+
+
         if(pass == null || pass.isEmpty()) {
 
             request.setAttribute("passwordError",
                     "パスワードを入力してください");
+
+            request.getRequestDispatcher("/WEB-INF/jsp/SignUp.jsp")
+                   .forward(request, response);
+
+            return;
+
+        }
+
+
+        // パスワード形式チェック
+        // playersテーブルのCHECK制約と同じ条件。ここで弾かないとDB側で
+        // 制約違反になり、原因の分かりにくいSQLExceptionになる。
+        // ↑→↓← を N/E/S/W に変換した文字列が届く想定。
+        if(!pass.matches("^[NESWABXY]{6,20}$")) {
+
+            request.setAttribute("passwordError",
+                    "パスワードは ↑→↓← と A/B/X/Y の組み合わせで6〜20文字にしてください");
 
             request.getRequestDispatcher("/WEB-INF/jsp/SignUp.jsp")
                    .forward(request, response);
@@ -92,7 +123,7 @@ public class SignUp extends HttpServlet {
 
 
         // カラー確認
-        if(colorStr == null) {
+        if(colorStr == null ) {
 
             request.setAttribute("colorError",
                     "カラーを選択してください");
@@ -152,41 +183,29 @@ public class SignUp extends HttpServlet {
         // ================================
         // DB登録
         // ================================
+        
+        SignUpBO bo = new SignUpBO();
+        final boolean result = bo.record(user);
 
-        player dao = new player();
+        if(!result) {
 
-        try {
-
-            boolean result = dao.insert(user);
-
-            if(result) {
-
-                // 登録成功
-                response.sendRedirect(
-                    request.getContextPath() + "/TitleCon"
-                );
-
-            } else {
-
-                request.setAttribute("nameError",
-                        "登録に失敗しました");
-
-                request.getRequestDispatcher("/WEB-INF/jsp/SignUp.jsp")
-                       .forward(request, response);
-
-            }
-
-        } catch(Exception e) {
-
-            e.printStackTrace();
-
-            request.setAttribute("nameError",
-                    "登録に失敗しました。入力内容を確認してください。");
+            // 失敗を画面に出さないと、利用者もログを見ない限り原因が分からない。
+            // 現状boolenanしか返らないので原因は特定できず、一番ありえる
+            // プレイヤー名の重複を案内している。
+            request.setAttribute("registerError",
+                    "登録できませんでした。そのプレイヤー名は既に使われているかもしれません");
 
             request.getRequestDispatcher("/WEB-INF/jsp/SignUp.jsp")
                    .forward(request, response);
 
+            return;
+
         }
+
+        request.setAttribute("registerSuccess", "登録しました");
+
+        request.getRequestDispatcher("/WEB-INF/jsp/SignUp.jsp")
+        .forward(request, response);
 
     }
 

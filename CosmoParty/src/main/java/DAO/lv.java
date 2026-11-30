@@ -25,7 +25,8 @@ public class lv extends base{
 			//結果を取得
 			ResultSet rs = ps.executeQuery();
 
-			if (rs.next()) {
+			// 一覧を返すので全行回す (ifだと先頭1件しか取れない)
+			while (rs.next()) {
 				LvJb lv = new LvJb();
 				lv.setId(rs.getInt("id"));
 				lv.setName(rs.getString("name"));

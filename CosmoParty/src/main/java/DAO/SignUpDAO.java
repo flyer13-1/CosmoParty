@@ -6,9 +6,9 @@ import java.sql.SQLException;
 
 import Model.PlayerJb;
 
-public class player extends base{
+public class SignUpDAO extends base{
 
-	public player() {
+	public SignUpDAO() {
 		
 	};
 	

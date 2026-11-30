@@ -23,7 +23,7 @@ public class MemberCom extends HttpServlet {
 		// TODO Auto-generated method stub
 		
 		//タイトル画面
-		String forwardPath = "WEB-INF/jsp/Member.jsp";
+		String forwardPath = "WEB-INF/jsp/Member.html";
 		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
 		dispatcher.forward(request, response);
 	}
