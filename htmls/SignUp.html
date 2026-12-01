@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="css/SignUp.css" />
     <script defer type="module" src="js/SignUp.js"></script>
-    <!-- forward.js / gamepadAPI.js / notice.js は SignUp.js が import する -->
+    <!-- baseMove.js / gamepadAPI.js / notice.js は SignUp.js が import する -->
     <title>プレイヤー登録</title>
   </head>
   <body>
@@ -15,7 +15,7 @@
       ・.error-message / .success-message は JSP では ${nameError} などが入る枠。
         ここは空にしておく。JSが出す文は notice.js の通知に出し、この枠は
         サーブレットが入れた文を拾って通知に流すために残してある
-      ・data-fwd … forward.js がカーソルを回す項目（上から順に回る）
+      ・data-fwd … baseMove.js がカーソルを回す項目（上から順に回る）
         data-fwd-back … Bボタンで押す項目 / data-fwd-ok … STARTボタンで押す項目
     -->
     <main class="register-container">

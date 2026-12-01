@@ -28,6 +28,7 @@ let pls = []; // Pごとの記録 [{ idx, id, name, tok }]（init で復元）
 let tarPls = INI; // 選択人数（targetPlayers）
 let errF = null; // 不具合を知らせる関数（使う側が onErr で登録する）
 let errQ = []; // onErr の登録前に出た分を溜めておく場所
+let tlg = ""; // 直前に出した人数の log（同じ内容を毎フレーム出さないため）
 
 /* ==========================================================
    ■ 初期化
@@ -58,6 +59,17 @@ init();
 function err(m) {
   if (errF) errF(m);
   else errQ.push(m);
+}
+
+/* ----------------------------------------------------------
+   tlog(m): 人数の突き合わせの結果を log に出す
+   ・直前と同じ内容なら出さない。getTar() は毎フレーム呼ばれるので、
+     素直に出すと1秒に60行流れて読めなくなる
+   ---------------------------------------------------------- */
+function tlog(m) {
+  if (m === tlg) return;
+  tlg = m;
+  window.console.log(m);
 }
 
 /* ----------------------------------------------------------
@@ -381,8 +393,31 @@ window.addEventListener("gamepaddisconnected", (e) => {
 
 /* ----------------------------------------------------------
    getTar(): 今の選択人数を返す
+   ・返す前に sessionStorage と突き合わせる。保存側を正しいものとして扱い、
+     ずれていれば保存側の値を代入してから返す
+     （別の画面やタブで変わっても、メモリ側が古いままにならない）
+   ・保存が無い/範囲外のときはメモリ側を残す。lodt() と違って初期値で
+     上書きはしない（選んだ人数を失うほうが困るため）
+   ・log は「内容が変わったときだけ」出す。この関数は毎フレーム呼ばれるので、
+     毎回出すとコンソールが流れて読めなくなる
    ---------------------------------------------------------- */
 function getTar() {
+  const r = sessionStorage.getItem(KEYT); // 保存されている生の値（無ければ null）
+  const n = Number(r);
+  const ok = r !== null && Number.isInteger(n) && n >= 1 && n <= MAX;
+
+  if (!ok) {
+    tlog(`tar ${tarPls} / storage ${r} → 保存が無いか範囲外。tar をそのまま使う`);
+    return tarPls;
+  }
+
+  if (n !== tarPls) {
+    tlog(`tar ${tarPls} / storage ${n} → storage に合わせる`);
+    tarPls = n;
+  } else {
+    tlg = ""; // 揃っている間は覚えを捨てる（次にずれたら、また1回出す）
+  }
+
   return tarPls;
 }
 

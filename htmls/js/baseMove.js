@@ -1,27 +1,32 @@
 /* ==========================================================
-   forward.js  コントローラでの画面操作（共通）
+   baseMove.js  コントローラでの基本操作（共通）
    ・ゲーム画面のように特別な動きをしない画面（タイトル / 登録 / 設定 /
      スコア / モード選択）で使う
-   ・やること … 最初に対象を読み込む。十字キーでカーソルを動かす。
-     Aで決定、Bで戻る。←→ はラジオや音量の選び直しに使う
-     サーバ（JSP）が入れた文を通知に出す（srv）
+   ・やること
+       項目を集めて仕分ける（set / kind）
+       十字キーに合わせてカーソルを動かす（go）
+       Aで決定、Bで戻るの動きを作る（fix / back）
+       ←→ はラジオや音量の選び直しに使う（adj）
+       以上を「1フレームぶん」にまとめたものを定義する（stp）
+       サーバ（JSP）が入れた文を通知に出す（srv）
    ・やらないこと
        コントローラの認識・どの台が押したかの判定 … gamepadAPI の仕事
-       毎フレームのループと poll() … 画面ごとのjsの仕事
-         （Login.js と同じで、このファイルは stp() を呼ばれるだけ）
+       毎フレームのループと poll() … 画面ごとのjsの仕事。
+         このファイルは stp() を定義するだけで、回すのは画面側
+         （Login.js と同じ形）
    ・カーソルはブラウザのフォーカスそのもの。見た目は各画面のCSSに `:focus`
      で書く（Tabで動かしたときとカーソルが一致する）
    ・キーボードは触らない。キーボードの人は Tab と Enter で操作できる
 
    【使い方】
    import * as GP from "./gamepadAPI.js";
-   import * as FW from "./forward.js";
+   import * as BM from "./baseMove.js";
 
-   FW.set();        // 画面を開いたときに1回。[data-fwd] を集める
+   BM.set();        // 画面を開いたときに1回。[data-fwd] を集める
 
    function loop() {
      GP.poll();     // フレームの頭で1回だけ
-     FW.stp();      // コントローラの操作を1フレームぶん処理する
+     BM.stp();      // コントローラの操作を1フレームぶん処理する
      requestAnimationFrame(loop);
    }
    loop();
@@ -147,12 +152,14 @@ function srv(sel = MSG) {
    set(sel): 操作できる項目を集め直して、先頭にカーソルを置く
    sel を省略すると [data-fwd]。見つかった項目数を返す
    ・隠れている項目（display:none の中にあるもの）は飛ばす
+   ・disabled の項目も飛ばす。フォーカスを受け取れないのでカーソルが消え、
+     click() も効かないため。→ disabled が外れたら set() を呼び直すこと
    ・div など元からフォーカスできないタグには tabindex を付ける。
      付けないと focus() が効かず、カーソルが消える
    ---------------------------------------------------------- */
 function set(sel = SEL) {
   itms = Array.from(document.querySelectorAll(sel))
-    .filter((el) => el.offsetParent !== null)
+    .filter((el) => el.offsetParent !== null && !el.disabled)
     .map((el) => {
       if (!el.hasAttribute("tabindex") && !FCS.test(el.tagName))
         el.tabIndex = 0;
