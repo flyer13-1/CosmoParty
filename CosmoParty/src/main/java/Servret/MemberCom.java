@@ -22,8 +22,8 @@ public class MemberCom extends HttpServlet {
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 		// TODO Auto-generated method stub
 		
-		//タイトル画面
-		String forwardPath = "WEB-INF/jsp/Member.html";
+		//人数選択画面
+		String forwardPath = "WEB-INF/jsp/Member.jsp";
 		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
 		dispatcher.forward(request, response);
 	}

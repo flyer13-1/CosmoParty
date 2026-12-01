@@ -152,12 +152,14 @@ function srv(sel = MSG) {
    set(sel): 操作できる項目を集め直して、先頭にカーソルを置く
    sel を省略すると [data-fwd]。見つかった項目数を返す
    ・隠れている項目（display:none の中にあるもの）は飛ばす
+   ・disabled の項目も飛ばす。フォーカスを受け取れないのでカーソルが消え、
+     click() も効かないため。→ disabled が外れたら set() を呼び直すこと
    ・div など元からフォーカスできないタグには tabindex を付ける。
      付けないと focus() が効かず、カーソルが消える
    ---------------------------------------------------------- */
 function set(sel = SEL) {
   itms = Array.from(document.querySelectorAll(sel))
-    .filter((el) => el.offsetParent !== null)
+    .filter((el) => el.offsetParent !== null && !el.disabled)
     .map((el) => {
       if (!el.hasAttribute("tabindex") && !FCS.test(el.tagName))
         el.tabIndex = 0;
