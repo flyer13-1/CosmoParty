@@ -23,7 +23,8 @@ public class game extends base {
 			//結果を取得
 			ResultSet rs = ps.executeQuery();
 
-			if (rs.next()) {
+			// 一覧を返すので全行回す (ifだと先頭1件しか取れない)
+			while (rs.next()) {
 				GameJb game = new GameJb();
 				game.setId(rs.getInt("id"));
 				game.setName(rs.getString("name"));

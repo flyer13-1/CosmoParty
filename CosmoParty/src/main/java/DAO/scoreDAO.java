@@ -65,6 +65,8 @@ public class scoreDAO extends base {
 
 			final String sql = """
 					SELECT
+					  g.id     AS gid,   -- ゲームID (game.id)
+					  l.id     AS lid,   -- 難易度ID (level.id)
 					  g.name   AS gnm,   -- ゲーム名 (game.name)
 					  l.name   AS lnm,   -- 難易度名 (level.name)
 					  r.rk,              -- ゲーム×難易度内の順位

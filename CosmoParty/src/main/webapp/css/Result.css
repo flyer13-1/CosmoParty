@@ -1,0 +1,161 @@
+/* 全体 */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    width: 100vw;
+    height: 100vh;
+    font-family: sans-serif;
+    overflow: hidden;
+}
+
+/* リザルト画面 */
+.result-screen {
+    width: 100vw;
+    height: 100vh;
+    background-color: #102B43;
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 5%;
+    border: none;
+}
+
+/* タイトル */
+.title-area {
+    height: 20%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-bottom: 1px solid #AAAAAA;
+}
+
+.title-area h1 {
+    font-size: 32px;
+    margin: 0;
+}
+
+/* 順位一覧 */
+.ranking-area {
+    flex: 1;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    gap: 20px;
+}
+
+/* プレイヤー */
+.player {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+}
+
+/* 順位 */
+.player h2 {
+    font-size: 30px;
+    margin: 10px 0 15px;
+}
+
+/* アバター */
+.avatar {
+    width: 100px;
+    height: 120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+/* 頭 */
+.avatar-head {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+}
+
+/* 胴体 */
+.avatar-body {
+    width: 65px;
+    height: 70px;
+    border-radius: 50% / 40%;
+    margin-top: 8px;
+}
+
+/* アバターの色 */
+.avatar-blue .avatar-head,
+.avatar-blue .avatar-body {
+    background-color: #176483;
+}
+
+.avatar-green .avatar-head,
+.avatar-green .avatar-body {
+    background-color: #167328;
+}
+
+.avatar-purple .avatar-head,
+.avatar-purple .avatar-body {
+    background-color: #A02B96;
+}
+
+.avatar-orange .avatar-head,
+.avatar-orange .avatar-body {
+    background-color: #EF762E;
+}
+
+/* スコア表示 */
+.score-box {
+    width: 100%;
+    height: 40px;
+    margin-top: 15px;
+    background-color: #FFFFFF;
+    color: #102B43;
+    border-radius: 5px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+/* 次へボタン */
+.next-area {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    height: 15%;
+}
+
+/* 次へボタン本体 */
+.next-button {
+    width: 120px;
+    height: 50px;
+    background-color: #FFFFFF;
+    color: #102B43;
+    border: 3px solid #EF762E;
+    border-radius: 10px;
+    font-size: 20px;
+    font-weight: bold;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    cursor: pointer;
+}
+
+/* コントローラーAボタン */
+.controller-button {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background-color: #102B43;
+    color: #FFFFFF;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 16px;
+}

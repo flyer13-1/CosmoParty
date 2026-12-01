@@ -15,7 +15,7 @@ public class setDAO extends base{
 			connect();
 
 			final String sql = """
-					INSERT INTO setings (name,lang,vol)
+					INSERT INTO settings (name,lang,vol)
 						VALUE(?,?,?);
 					""";
 

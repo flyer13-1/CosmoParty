@@ -22,8 +22,14 @@
         <a href="${pageContext.request.contextPath}/SignUp">
         		<button id="ユーザ登録">ユーザー登録</button>
         </a>
-        <button id="スコア">スコア</button>
-        <button id="設定">設定</button>
+        <a href="${pageContext.request.contextPath}/ScoreCon">
+        		<button id="スコア">スコア</button>
+        </a>
+        <a href="${pageContext.request.contextPath}/SetCon">
+        		<button id="設定">設定</button>
+        </a>
+        
+        
         <button id="終了">終了</button>
     </div>
     <script>

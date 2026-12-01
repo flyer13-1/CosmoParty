@@ -36,7 +36,7 @@ public class SetCon extends HttpServlet {
 		
 		
 		//タイトル画面
-		String forwardPath = "WEB-INF/jsp/Title.jsp";
+		String forwardPath = "WEB-INF/jsp/Set.jsp";
 		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
 		dispatcher.forward(request, response);
 	}
