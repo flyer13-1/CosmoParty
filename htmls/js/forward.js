@@ -1,30 +1,51 @@
 /* ==========================================================
-   forward.js  コントローラでの画面操作（Memberに入る前の画面の共通部品）
-   ・対象は タイトル / ユーザー登録 / 設定 / スコア / モード選択 など、
-     「カーソルを動かして決定する」だけの画面。
-     Member 以降（Pごとに同時に動かす画面）は Member.js / Login.js の担当
-   ・コントローラの読み取りは gamepadAPI.js、通知は notice.js に任せる。
-     このファイルは「カーソルの位置」と「押されたときの動き」だけを持つ
-   ・poll() を毎フレーム1回だけ呼ぶのはこのファイル（notice.js の
-     「ボタンで消す」もこのループが前提。使う側は poll を呼ばないこと）
-   ・カーソルの枠（.navOn）は自分で <style> を差し込む。
-     HTML と CSS には何も書き足さなくてよい（notice.js と同じ作り）
-   ・Member より前は、まだどのコントローラが何Pかを決めていないので、
-     つながっているどのコントローラでも操作できる（1台で進めてよい）
+   forward.js  コントローラでの画面操作（共通）
+   ・ゲーム画面のように特別な動きをしない画面（タイトル / 登録 / 設定 /
+     スコア / モード選択）で使う
+   ・やること … 最初に対象を読み込む。十字キーでカーソルを動かす。
+     Aで決定、Bで戻る。←→ はラジオや音量の選び直しに使う
+     サーバ（JSP）が入れた文を通知に出す（srv）
+   ・やらないこと
+       コントローラの認識・どの台が押したかの判定 … gamepadAPI の仕事
+       毎フレームのループと poll() … 画面ごとのjsの仕事
+         （Login.js と同じで、このファイルは stp() を呼ばれるだけ）
+   ・カーソルはブラウザのフォーカスそのもの。見た目は各画面のCSSに `:focus`
+     で書く（Tabで動かしたときとカーソルが一致する）
+   ・キーボードは触らない。キーボードの人は Tab と Enter で操作できる
+
+   【使い方】
+   import * as GP from "./gamepadAPI.js";
+   import * as FW from "./forward.js";
+
+   FW.set();        // 画面を開いたときに1回。[data-fwd] を集める
+
+   function loop() {
+     GP.poll();     // フレームの頭で1回だけ
+     FW.stp();      // コントローラの操作を1フレームぶん処理する
+     requestAnimationFrame(loop);
+   }
+   loop();
+
+   ※ import しただけで下の2つは始まる（画面側で呼ばなくてよい）
+     ・サーバ（JSP）が入れた文を通知に出す（srv）
+     ・gamepadAPI のエラーを通知に出す（GP.onErr の登録）
+     自前で出したい画面は、import の後に GP.onErr(自分の関数) を登録すれば
+     上書きできる（gamepadAPI の登録先は1つだけなので、後勝ちになる）
 
    【HTML側の前提】
      data-fwd       … 操作できる項目に付ける（上から順にカーソルが回る）
      data-fwd-back  … Bボタンで押す項目（無ければ history.back()）
-     data-fwd-ok    … STARTボタンで押す項目（無ければ何もしない）
-   項目の種類は中身から自分で見分ける
-     btn … button / a など            → Aで押す（click）
-     txt … text / password の入力欄    → Aでキーボード入力に入る
-     rad … ラジオを含むまとまり        → ←→で選ぶ
-     rng … range の入力欄（音量など）  → ←→で増減
+     data-fwd-msg   … サーバ（JSP）が文を入れる枠。例:
+                      <p class="error-message" data-fwd-msg>${nameError}</p>
+                      文が入っていれば通知に出して、枠は空にする
+   項目の種類は中身から見分ける
+     rad … ラジオを含むまとまり      → ←→ で選び直す
+     rng … range の入力欄（音量など） → ←→ で増減する
+     btn … それ以外（ボタン・リンク・入力欄）→ Aで押す
    ========================================================== */
 "use strict"; //jsのモード
 import * as GP from "./gamepadAPI.js";
-import { notice } from "./notice.js";
+import * as NT from "./notice.js";
 
 /* ==========================================================
    ■ 要素の宣言
@@ -35,53 +56,39 @@ let itms = []; // 操作できる項目 [{ el, kd }]（set() で集める）
 
 /* ---- 変数・定数宣言 ---- */
 const SEL = "[data-fwd]"; // 項目の目印
-const CSS = "cptyFwdCss"; // 差し込む style の id
-const ONC = "fwdOn"; // カーソルが当たっている項目に付ける class
+const MSG = "[data-fwd-msg]"; // サーバ（JSP）が文を入れる枠の目印
+const FCS = /^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/; // 元からフォーカスできるタグ
 
 const UP = 12; // ↑（カーソル移動）
 const DW = 13; // ↓（カーソル移動）
-const LF = 14; // ←（項目の中の増減）
-const RT = 15; // →（項目の中の増減）
+const LF = 14; // ←（項目の中の選び直し）
+const RT = 15; // →（項目の中の選び直し）
 const DEC = 0; // A（決定）
-const BCK = 1; // B（戻る / 入力をやめる）
-const OKB = 9; // START（data-fwd-ok を押す）
+const BCK = 1; // B（戻る）
 
-const RP0 = 400; // 押しっぱなしで連続入力が始まるまで（ミリ秒）
-const RPT = 130; // 連続入力の間隔（ミリ秒）
 const STP = 5; // range を1回で動かす量
 
-let pos = 0; // 今カーソルが当たっている項目の番号
-let raf = null; // requestAnimationFrame の番号（null なら止まっている）
-let edt = false; // 文字入力中か（true の間はカーソルを動かさない）
-let repB = -1; // 押しっぱなしを見ているボタン番号
-let repT = 0; // 次に連続入力を効かせる時刻
+let pos = 0; // 今カーソルがある項目の番号
 
 let fixF = null; // 決定のときに呼ぶ関数（使う側が onFix で登録）
 let bakF = null; // 戻るのときに呼ぶ関数（使う側が onBack で登録）
 
 /* ==========================================================
-   ■ 共通機能（見た目を作る）
+   ■ 初期化
    ========================================================== */
 
 /* ----------------------------------------------------------
-   mkCss(): カーソルの枠を <style> として head に差し込む（1回だけ）
-   ・px 指定にしてある。画面ごとの CSS に手を入れずに使えるようにするため
+   init(): このファイルを import したときの準備
+   1. gamepadAPI のエラーを通知に出すようにする
+      （gamepadAPI は notice.js を import できないので、ここで橋渡しする。
+        notice.js が gamepadAPI を import しているため、逆向きに繋ぐと
+        循環参照になる。登録前に出たエラーも、登録した時点でまとめて届く）
+   2. サーバ（JSP）が入れた文があれば通知に出す
+   ※ 呼び出しはファイルの一番最後（下の「起動」）
    ---------------------------------------------------------- */
-function mkCss() {
-  if (document.getElementById(CSS)) return; // すでに差し込み済み
-
-  const s = document.createElement("style");
-  s.id = CSS;
-  s.textContent = `
-.${ONC} {
-  outline: 3px solid #ffd54f;   /* 入力確認の光る色と合わせる */
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-.${ONC}.fwdEdt {
-  outline-color: #69db7c;       /* キーボード入力中は色を変える */
-}`;
-  document.head.appendChild(s);
+function init() {
+  GP.onErr((m) => NT.notice(m)); // 1.
+  srv(); // 2.
 }
 
 /* ==========================================================
@@ -89,28 +96,12 @@ function mkCss() {
    ========================================================== */
 
 /* ----------------------------------------------------------
-   isTxt(el): 文字を打ち込む入力欄か
-   ---------------------------------------------------------- */
-function isTxt(el) {
-  if (!el || el.tagName !== "INPUT") return false;
-  return el.type === "text" || el.type === "password";
-}
-
-/* ----------------------------------------------------------
-   kind(el): 項目の種類を中身から見分ける（btn / txt / rad / rng）
+   kind(el): 項目の種類を中身から見分ける（rad / rng / btn）
    ---------------------------------------------------------- */
 function kind(el) {
-  if (isTxt(el)) return "txt";
   if (el.tagName === "INPUT" && el.type === "range") return "rng";
   if (el.querySelector && el.querySelector('input[type="radio"]')) return "rad";
   return "btn";
-}
-
-/* ----------------------------------------------------------
-   rads(el): その項目の中のラジオの配列（rad のときだけ使う）
-   ---------------------------------------------------------- */
-function rads(el) {
-  return Array.from(el.querySelectorAll('input[type="radio"]'));
 }
 
 /* ----------------------------------------------------------
@@ -122,20 +113,30 @@ function fire(el, t) {
 }
 
 /* ==========================================================
-   ■ 表示機能
+   ■ 通知機能（サーバが入れた文）
    ========================================================== */
 
 /* ----------------------------------------------------------
-   draw(): カーソルの枠を付け直す
-   ・画面の外に出ている項目は見える位置まで寄せる
+   srv(sel): サーバ（JSP）が入れた文を拾って通知に出す
+   sel を省略すると [data-fwd-msg]。出した件数を返す
+   ・JSPは <p class="error-message" data-fwd-msg>${nameError}</p> のように
+     書く。エラーが無ければ空文字が入るので、何も起きない
+   ・htmls の .html を単体で開いたときも枠は空なので、何も起きない
+   ・出したあとは枠を空にする（画面と通知の二重表示にしないため）
+   ・複数あれば1件の通知にまとめる（通知が並んで流れないように）
    ---------------------------------------------------------- */
-function draw() {
-  itms.forEach((it, i) => {
-    it.el.classList.toggle(ONC, i === pos);
-    it.el.classList.toggle("fwdEdt", i === pos && edt);
+function srv(sel = MSG) {
+  const ms = []; // 枠に入っていた文
+
+  document.querySelectorAll(sel).forEach((el) => {
+    const t = el.textContent.trim();
+    if (t === "") return;
+    ms.push(t);
+    el.textContent = "";
   });
-  const c = itms[pos];
-  if (c && c.el.scrollIntoView) c.el.scrollIntoView({ block: "nearest" });
+
+  if (ms.length > 0) NT.notice(ms.join("\n"));
+  return ms.length;
 }
 
 /* ==========================================================
@@ -143,36 +144,46 @@ function draw() {
    ========================================================== */
 
 /* ----------------------------------------------------------
-   set(sel): 操作できる項目を集め直す（画面を開いたとき・項目が増えたとき）
-   sel を省略すると [data-fwd]。見つからなければ 0 を返す
+   set(sel): 操作できる項目を集め直して、先頭にカーソルを置く
+   sel を省略すると [data-fwd]。見つかった項目数を返す
+   ・隠れている項目（display:none の中にあるもの）は飛ばす
+   ・div など元からフォーカスできないタグには tabindex を付ける。
+     付けないと focus() が効かず、カーソルが消える
    ---------------------------------------------------------- */
 function set(sel = SEL) {
-  mkCss();
-
-  // 隠れている項目（display:none の中にあるもの）は飛ばす
   itms = Array.from(document.querySelectorAll(sel))
-    .filter((el) => el.offsetParent !== null || el === document.activeElement)
-    .map((el) => ({ el: el, kd: kind(el) }));
+    .filter((el) => el.offsetParent !== null)
+    .map((el) => {
+      if (!el.hasAttribute("tabindex") && !FCS.test(el.tagName))
+        el.tabIndex = 0;
+      return { el: el, kd: kind(el) };
+    });
 
-  if (pos >= itms.length) pos = 0;
-  draw();
+  pos = 0;
+  if (itms.length > 0) itms[0].el.focus();
   return itms.length;
 }
 
 /* ----------------------------------------------------------
-   go(d): カーソルを d（+1 / -1）動かす。端まで行ったら反対側へ回る
-   ---------------------------------------------------------- */
-function go(d) {
-  if (itms.length === 0) return;
-  pos = (pos + d + itms.length) % itms.length;
-  draw();
-}
-
-/* ----------------------------------------------------------
-   cur(): 今カーソルが当たっている要素（無ければ null）
+   cur(): 今カーソルがある要素（無ければ null）
    ---------------------------------------------------------- */
 function cur() {
   return itms[pos] ? itms[pos].el : null;
+}
+
+/* ----------------------------------------------------------
+   go(d): カーソルを d（+1 / -1）動かす。端まで行ったら反対側へ回る
+   ・Tabやマウスで動かされていたら、その位置から数え直す
+     （カーソル＝フォーカスなので、ずれたままにしない）
+   ---------------------------------------------------------- */
+function go(d) {
+  if (itms.length === 0) return;
+
+  const now = itms.findIndex((it) => it.el === document.activeElement);
+  if (now !== -1) pos = now;
+
+  pos = (pos + d + itms.length) % itms.length;
+  itms[pos].el.focus();
 }
 
 /* ==========================================================
@@ -180,17 +191,23 @@ function cur() {
    ========================================================== */
 
 /* ----------------------------------------------------------
-   adj(d): 今の項目の中身を ←→ で動かす（rad のときは選び直し、rng は増減）
+   adj(d): 今の項目の中身を ←→ で動かす（rad は選び直し、rng は増減）
+   ・それ以外の項目では何もしない
    ---------------------------------------------------------- */
 function adj(d) {
   const it = itms[pos];
   if (!it) return;
 
   if (it.kd === "rad") {
-    const rs = rads(it.el);
+    const rs = it.el.querySelectorAll('input[type="radio"]');
     if (rs.length === 0) return;
-    const now = rs.findIndex((r) => r.checked);
+
+    let now = -1;
+    for (let i = 0; i < rs.length; i++) {
+      if (rs[i].checked) now = i;
+    }
     const nxt = (now === -1 ? 0 : now + d + rs.length) % rs.length;
+
     rs[nxt].checked = true;
     fire(rs[nxt], "change");
     return;
@@ -208,40 +225,29 @@ function adj(d) {
 }
 
 /* ----------------------------------------------------------
-   fix(): 決定（Aボタン / Enter）
-   ・onFix で登録した関数が true を返したら、既定の動きはしない
-   ・btn は押す。txt はキーボード入力に入る。rad / rng は ←→ の案内を出す
+   fix(): 決定（Aボタン）
+   ・onFix で登録した関数が true を返したら、ここでは何もしない
+   ・rad / rng は ←→ で動かすものなので、押し方を通知で案内する
+   ・それ以外は押す（ボタン・リンク・入力欄）
    ---------------------------------------------------------- */
 function fix() {
-  const el = cur();
-  if (!el) return;
-  if (fixF && fixF(el) === true) return; // 使う側で処理済み
+  const it = itms[pos];
+  if (!it) return;
+  if (fixF && fixF(it.el) === true) return; // 使う側で処理済み
 
-  const kd = itms[pos].kd;
-
-  if (kd === "txt") {
-    el.focus(); // focusin で edt が true になる
-    notice("キーボードで入力してください。\n終わったら Enter か Bボタンで戻ります");
+  if (it.kd === "rad" || it.kd === "rng") {
+    NT.notice("←→ で選んでください");
     return;
   }
-  if (kd === "rad" || kd === "rng") {
-    notice("←→ で選んでください");
-    return;
-  }
-  el.click();
+  it.el.click();
 }
 
 /* ----------------------------------------------------------
-   back(): 戻る（Bボタン / Esc）
-   ・文字入力中なら入力をやめるだけ
-   ・onBack で登録した関数が true を返したら、既定の動きはしない
+   back(): 戻る（Bボタン）
+   ・onBack で登録した関数が true を返したら、ここでは何もしない
    ・data-fwd-back があればそれを押す。無ければ1つ前のページへ
    ---------------------------------------------------------- */
 function back() {
-  if (edt) {
-    document.activeElement.blur();
-    return;
-  }
   if (bakF && bakF() === true) return; // 使う側で処理済み
 
   const b = document.querySelector("[data-fwd-back]");
@@ -249,162 +255,45 @@ function back() {
   else window.history.back();
 }
 
-/* ----------------------------------------------------------
-   okey(): START が押されたとき。data-fwd-ok があればそれを押す
-   ---------------------------------------------------------- */
-function okey() {
-  const o = document.querySelector("[data-fwd-ok]");
-  if (o) o.click();
-}
-
-/* ---- イベントリスナ（キーボード。コントローラが無くても操作できるように） ---- */
-document.addEventListener("keydown", (e) => {
-  if (e.repeat) return; // 押しっぱなしの連続発生はブラウザに任せない
-
-  // 文字入力中は、やめる操作だけ受ける（矢印はカーソル移動に使わせない）
-  if (edt) {
-    if (e.key === "Enter" || e.key === "Escape") {
-      e.preventDefault();
-      document.activeElement.blur();
-    }
-    return;
-  }
-
-  switch (e.key) {
-    case "ArrowUp":
-      e.preventDefault();
-      go(-1);
-      break;
-    case "ArrowDown":
-      e.preventDefault();
-      go(1);
-      break;
-    case "ArrowLeft":
-      e.preventDefault();
-      adj(-1);
-      break;
-    case "ArrowRight":
-      e.preventDefault();
-      adj(1);
-      break;
-    case "Enter":
-      e.preventDefault();
-      fix();
-      break;
-    case "Escape":
-      e.preventDefault();
-      back();
-      break;
-    default:
-      break;
-  }
-});
-
-// 文字入力に入った / 出たを覚える（コントローラ側の操作を止めるため）
-document.addEventListener("focusin", (e) => {
-  edt = isTxt(e.target);
-  draw();
-});
-document.addEventListener("focusout", () => {
-  edt = false;
-  draw();
-});
-
 /* ==========================================================
-   ■ 監視ループ機能
+   ■ 進行機能（画面側のループから呼ぶ）
    ========================================================== */
 
 /* ----------------------------------------------------------
-   anyD(b): つながっているどのコントローラでも、ボタン b を押した瞬間か
+   stp(): コントローラの操作を1フレームぶん処理する
+   ・gamepadAPI.poll() のあとに、1フレームに1回だけ呼ぶ
+   ・押されたかの判定は gamepadAPI.anyDn(ボタン番号) に任せる。
+     どの台で押されたかは見ない（Memberより前はPを決めていないため）
+   ・何をしたかの名前を返す（"up" / "down" / "left" / "right" /
+     "fix" / "back"）。何も押されていなければ null
+   ・同時に押されていても、効くのは上に書いてあるもの1つだけ
    ---------------------------------------------------------- */
-function anyD(b) {
-  for (let i = 0; i < GP.MAX; i++) {
-    if (GP.dn(i, b)) return true;
+function stp() {
+  if (GP.anyDn(UP)) {
+    go(-1);
+    return "up";
   }
-  return false;
-}
-
-/* ----------------------------------------------------------
-   anyH(b): つながっているどのコントローラでも、ボタン b を押している間か
-   ---------------------------------------------------------- */
-function anyH(b) {
-  for (let i = 0; i < GP.MAX; i++) {
-    if (GP.hold(i, b)) return true;
+  if (GP.anyDn(DW)) {
+    go(1);
+    return "down";
   }
-  return false;
-}
-
-/* ----------------------------------------------------------
-   auto(b): 押した瞬間、または押しっぱなしの連続入力なら true
-   ・1回押し → すぐ効く
-   ・押したまま → RP0 待ってから RPT ごとに効く（長い一覧用）
-   ---------------------------------------------------------- */
-function auto(b) {
-  const now = performance.now();
-
-  if (anyD(b)) {
-    repB = b;
-    repT = now + RP0;
-    return true;
+  if (GP.anyDn(LF)) {
+    adj(-1);
+    return "left";
   }
-  if (repB !== b) return false;
-  if (!anyH(b)) {
-    repB = -1; // 離された
-    return false;
+  if (GP.anyDn(RT)) {
+    adj(1);
+    return "right";
   }
-  if (now < repT) return false;
-
-  repT = now + RPT;
-  return true;
-}
-
-/* ----------------------------------------------------------
-   step(): 1フレームぶんのコントローラ操作
-   ※ poll() はこの中で1回だけ呼ぶ（loop の頭）
-   ---------------------------------------------------------- */
-function step() {
-  // 文字入力中はキーボードに譲る。Bだけ受けて入力をやめられるようにする
-  if (edt) {
-    if (anyD(BCK)) back();
-    return;
+  if (GP.anyDn(DEC)) {
+    fix();
+    return "fix";
   }
-
-  if (auto(UP)) go(-1);
-  if (auto(DW)) go(1);
-  if (auto(LF)) adj(-1);
-  if (auto(RT)) adj(1);
-
-  if (anyD(DEC)) fix();
-  if (anyD(BCK)) back();
-  if (anyD(OKB)) okey();
-}
-
-/* ----------------------------------------------------------
-   loop(): 毎フレーム呼ばれる
-   1. コントローラを読む（フレームの頭で1回だけ）
-   2. 操作を受け付ける
-   3. 次のフレームへ
-   ---------------------------------------------------------- */
-function loop() {
-  GP.poll(); // 1.
-  step(); // 2.
-  raf = requestAnimationFrame(loop); // 3.
-}
-
-/* ----------------------------------------------------------
-   run(): 操作の受け付けを始める（項目をまだ集めていなければ集める）
-   ---------------------------------------------------------- */
-function run() {
-  if (itms.length === 0) set();
-  if (raf === null) raf = requestAnimationFrame(loop);
-}
-
-/* ----------------------------------------------------------
-   stop(): 操作の受け付けを止める（画面を切り替えるときなど）
-   ---------------------------------------------------------- */
-function stop() {
-  if (raf !== null) cancelAnimationFrame(raf);
-  raf = null;
+  if (GP.anyDn(BCK)) {
+    back();
+    return "back";
+  }
+  return null;
 }
 
 /* ==========================================================
@@ -429,7 +318,12 @@ function onBack(fn) {
 
 /* ==========================================================
    ■ 公開する関数（export したものだけ外から使える）
-   itms / pos / raf / edt などの内部の状態は export しないので、
+   itms / pos / fixF / bakF などの内部の状態は export しないので、
    外から直接書き換えられない。
    ========================================================== */
-export { set, run, stop, go, adj, fix, back, cur, onFix, onBack };
+export { set, stp, go, adj, fix, back, cur, srv, onFix, onBack };
+
+/* ==========================================================
+   ■ 起動（必ず最後に書く）
+   ========================================================== */
+init();
