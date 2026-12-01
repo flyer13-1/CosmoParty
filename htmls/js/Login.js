@@ -1,14 +1,22 @@
 /* ==========================================================
-   Login.js  人数選択画面のログイン部分（全員同時に並行してログインする）
-   ・コントローラの読み取りと、ログイン結果の保持は gamepadAPI.js 側
-   ・このファイルは「ログインの列の表示」と「各Pの操作の進行」を担当する
-   ・列は .player と同じ区切り（同じ数・同じ幅）で #loginPlace の中に作る。
-     HTMLには書かない
+   Login.js  人数選択画面のログイン部分（参加人数分が同時並行で進む）
+   ES Module（export 形式）。グローバル変数は一切作らない。
+
+   【設計メモ】
+   ・コントローラの読み取りとログイン結果の保持は gamepadAPI.js 側。
+     このファイルは「ログインの列の表示」と「各Pの操作の進行」を担当する
+   ・列（.loginPlayer）と中の要素は HTML にある。このファイルが触るのは
+     列の表示/非表示と、名前の option・パスワードの表示・説明文だけ
+   ・#loginPlace 自体の表示切り替えはフェーズの話なので Member.js 側が持つ
+   ・名前の一覧は読み込み時に自分で取りに行く。使う側は rdy() で待てる
+   ・poll() はこのファイルからは呼ばない。1フレームに2回呼ぶと
+     gamepadAPI 側の「押した瞬間」の判定が消えるため
+     → 画面側のループが毎フレーム GP.poll() を呼んでいることが前提
 
    【Pごとの進み方】st = "name" → "pw" → "done"
-     name … ユーザー名の一覧から選ぶ（↑↓で移動 / Aで決定）
+     name … 名前の一覧から選ぶ（↑↓で移動 / Aで決定）
             先頭の「ゲスト」を選んだ場合は pw を飛ばして done
-     pw   … コマンド入力でパスワードを入れる
+     pw   … コマンド入力でパスワードを入れる。
             ↑→↓← = N/E/S/W と A/B/X/Y の8文字種のみ（DBjob.md の仕様）
             STARTで決定 / SELECTで1字削除（空のときは name に戻る）
      done … ログイン済み。SELECTでやり直せる
@@ -17,20 +25,24 @@
    ========================================================== */
 "use strict"; //jsのモード
 import * as GP from "./gamepadAPI.js";
+import * as NT from "./notice.js";
 
 /* ==========================================================
    ■ 要素の宣言
    ========================================================== */
 
 /* ---- DOM要素宣言 ---- */
-let root = null; // 列の置き場所（#loginPlace）。mk() で受け取る
-const cels = []; // cels[p] = Pの列（div.user）
+const lgCords = document.querySelectorAll(".loginPlayer"); // ログインの列
 
 /* ---- 変数・定数宣言 ---- */
-const GST = "ゲスト"; // 一覧の先頭に出す表示名（保存される名前は gamepadAPI 側の guest）
-// TODO: サーブレットができたら fetch("MemberCom?act=users") の結果に差し替える
-const NMS = ["TAKUTO", "KOGAWA", "MITUHIRA", "OGINO", "TAKAHASHI"]; // ダミーのユーザー名
-const ROW = 5; // 一覧を一度に何行出すか（カーソルの周りだけ出す）
+const GST = "ゲスト"; // 一覧の先頭に出す表示名
+const GSV = "guest"; // サーバ側のゲスト名（一覧に入っていても落とす）
+
+// 名前の一覧を取る先。相対パスなので、/CosmoParty/MemberCom から開けば
+// /CosmoParty/login に当たる。置き場所が変わってもここ1か所で済む
+const LGURL = "login";
+// 取得できなかったときに使う仮の名前。サーバがつながれば使われない
+const NMS = ["TAKUTO", "KOGAWA", "MITUHIRA", "OGINO", "TAKAHASHI"];
 
 // [ボタン番号, 入れる文字]。↑→↓← は方角の頭文字（DBjob.md）
 const PWK = [
@@ -48,14 +60,55 @@ const DW = 13; // ↓（一覧のカーソル移動）
 const DEC = 0; // A（一覧の決定）
 const OKB = 9; // START（パスワードの決定）
 const NGB = 8; // SELECT（1字削除 / やり直し）
-const MIN = 6; // パスワードの最小文字数（DBjob.md）
-const MXL = 20; // パスワードの最大文字数（DBjob.md）
+const PMIN = 6; // パスワードの最小文字数（DBjob.md）
+const PMAX = 20; // パスワードの最大文字数（DBjob.md）
 
-const sts = []; // sts[p] = Pの進み具合 { st, cur, nam, pw, err }
+let nmL = null; // サーバから取れた名前の一覧（null = 取れていない → NMS を使う）
+let nmP = null; // 取得中の Promise（rdy() で返す）
+
+const lgSt = []; // lgSt[p] = Pの進み具合 { st, cur, nam, pw, err }
 
 /* ==========================================================
    ■ 初期化
    ========================================================== */
+
+/* ----------------------------------------------------------
+   load(): 名前の一覧をサーバから取る（このファイルの読み込み時に1回）
+   ・期待する形は、名前だけの JSON 配列。例: ["TAKUTO", "OGINO"]
+   ・guest はこちらが先頭に足すので、入っていても落とす
+   ・取れなければ仮の名前（NMS）で進める。黙って差し替えると気づけないので通知する
+   ---------------------------------------------------------- */
+function load() {
+  nmP = (async () => {
+    try {
+      const r = await fetch(LGURL, { headers: { Accept: "application/json" } });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+
+      const d = await r.json();
+      if (!Array.isArray(d)) throw new Error("JSONが配列ではありません");
+
+      nmL = d.filter((v) => typeof v === "string" && v !== "" && v !== GSV);
+    } catch (e) {
+      nmL = null; // 仮の名前で進める
+      window.console.log("ユーザー一覧の取得に失敗", e);
+      NT.notice("ユーザー一覧を取得できませんでした。\n仮の名前で表示します。");
+    }
+  })();
+  return nmP;
+}
+load();
+
+/* ==========================================================
+   ■ 共通機能
+   ========================================================== */
+
+/* ----------------------------------------------------------
+   lEl(p, k): P（0始まり）のログイン列の中の要素を返す
+   k は "Name"（名前の select） / "PW" / "Hint"。例: lEl(0, "Name") → #login1Name
+   ---------------------------------------------------------- */
+function lEl(p, k) {
+  return document.getElementById(`login${p + 1}${k}`);
+}
 
 /* ----------------------------------------------------------
    nSt(): 1Pぶんの進み具合を、最初の状態で作る
@@ -65,42 +118,23 @@ function nSt() {
 }
 
 /* ----------------------------------------------------------
-   mk(el): el（#loginPlace）の中に、Pごとの列を1回だけ作る
-   中身（一覧・入力欄・説明）は drwU() が書き換える
-   ---------------------------------------------------------- */
-function mk(el) {
-  root = el;
-  for (let p = 0; p < GP.MAX; p++) {
-    sts[p] = nSt();
-
-    const c = document.createElement("div"); // 1Pぶんの列
-    c.className = "user";
-    c.dataset.n = p + 1;
-
-    const h = document.createElement("h3"); // 「1P」など
-    h.textContent = `${p + 1}P`;
-    const l = document.createElement("div"); // ユーザー名の一覧 / 選んだ名前
-    l.className = "list";
-    const m = document.createElement("div"); // パスワードの入り具合
-    m.className = "mask";
-    const n = document.createElement("div"); // 操作の説明・エラー
-    n.className = "hint";
-
-    c.append(h, l, m, n);
-    root.appendChild(c);
-    cels[p] = c;
-  }
-}
-
-/* ==========================================================
-   ■ 共通機能
-   ========================================================== */
-
-/* ----------------------------------------------------------
    nams(): 一覧に出す名前の配列。先頭は必ずゲスト
    ---------------------------------------------------------- */
 function nams() {
-  return [GST, ...NMS];
+  return [GST, ...(nmL || NMS)];
+}
+
+/* ----------------------------------------------------------
+   mkOpt(sel): select の中身（option）を作り直す
+   ・名前はサーブレット由来なので、innerHTML は使わず textContent で入れる
+   ---------------------------------------------------------- */
+function mkOpt(sel) {
+  sel.textContent = ""; // 前の option を消す
+  nams().forEach((v) => {
+    const o = document.createElement("option");
+    o.textContent = v;
+    sel.appendChild(o);
+  });
 }
 
 /* ----------------------------------------------------------
@@ -112,63 +146,36 @@ function slt(p) {
   return g ? g.index : -1;
 }
 
-/* ----------------------------------------------------------
-   top(cur, len): 一覧の何行目から出すか（カーソルを真ん中あたりに置く）
-   ---------------------------------------------------------- */
-function top(cur, len) {
-  if (len <= ROW) return 0; // 全部出せるなら先頭から
-  let t = cur - Math.floor(ROW / 2);
-  if (t < 0) t = 0;
-  if (t > len - ROW) t = len - ROW;
-  return t;
-}
-
-/* ----------------------------------------------------------
-   row(txt, cls): 一覧の1行を作って返す
-   ※ 名前はサーブレットから来る予定なので、innerHTML は使わず textContent で入れる
-   ---------------------------------------------------------- */
-function row(txt, cls) {
-  const e = document.createElement("div");
-  e.className = cls;
-  e.textContent = txt;
-  return e;
-}
-
 /* ==========================================================
    ■ 表示機能
    ========================================================== */
 
 /* ----------------------------------------------------------
-   drwU(p): Pの列を、今の進み具合に合わせて描き直す
-   状態が変わったときだけ呼ぶ（毎フレームは呼ばない）
+   drwL(p): Pのログイン列を、今の進み具合に合わせて描き直す
+   ・状態が変わったときだけ呼ぶ（毎フレームは呼ばない）
+   ・カーソルの位置は select の選択行（selectedIndex）で表す。
+     s.cur は決定後も動かさないので、どの状態でも選んだ行が色付いたままになる
    ---------------------------------------------------------- */
-function drwU(p) {
-  const s = sts[p];
-  const c = cels[p];
-  const l = c.querySelector(".list");
-  const m = c.querySelector(".mask");
-  const n = c.querySelector(".hint");
+function drwL(p) {
+  const s = lgSt[p];
+  const nm = lEl(p, "Name");
+  const pw = lEl(p, "PW");
+  const hn = lEl(p, "Hint");
+  if (!s || !nm || !pw || !hn) return; // そのPの列がHTMLに無ければ何もしない
 
-  l.textContent = ""; // 一覧を作り直す
+  nm.selectedIndex = s.cur; // カーソル = 選択行
+  nm.classList.toggle("lock", s.st !== "name"); // 名前が決まった後は暗くする
 
   if (s.st === "name") {
-    const all = nams();
-    const t = top(s.cur, all.length);
-    for (let i = t; i < Math.min(t + ROW, all.length); i++) {
-      l.appendChild(row(all[i], i === s.cur ? "row sel" : "row"));
-    }
-    m.textContent = "";
-    n.textContent = "↑↓で選択 / Aで決定";
+    pw.value = "";
+    hn.textContent = "↑↓で選択 / Aで決定";
   } else if (s.st === "pw") {
-    l.appendChild(row(s.nam, "row sel"));
-    m.textContent = s.pw.length
-      ? `${"●".repeat(s.pw.length)} (${s.pw.length})`
-      : "パスワードを入力";
-    n.textContent = s.err || "方向+ABXYで入力 / STARTで決定 / SELECTで削除";
+    pw.value = s.pw; // type="password" なので ● で表示される
+    hn.textContent =
+      s.err || `方向+ABXYで入力（${s.pw.length}字）/ START決定 / SELECT削除`;
   } else {
-    l.appendChild(row(s.nam, "row ok"));
-    m.textContent = "ログイン完了";
-    n.textContent = "SELECTでやり直し";
+    pw.value = "";
+    hn.textContent = "ログイン完了（SELECTでやり直し）";
   }
 }
 
@@ -180,11 +187,11 @@ function drwU(p) {
    auth(nam, pw): ログインを試して、成功ならトークン・失敗なら null を返す
    ※ 今はダミー。形式（8文字種・6〜20文字）が合っていれば成功とする。
      サーブレットができたら、ここを
-     fetch("MemberCom?act=login", { method:"POST", body: ... }) に差し替える。
+     fetch(LGURL, { method:"POST", body: ... }) に差し替える。
      そのときも、パスワードは送るだけで保存しないこと
    ---------------------------------------------------------- */
 function auth(nam, pw) {
-  if (!new RegExp(`^[NESWABXY]{${MIN},${MXL}}$`).test(pw)) return null;
+  if (!new RegExp(`^[NESWABXY]{${PMIN},${PMAX}}$`).test(pw)) return null;
   return `dummy-${nam}`; // 仮のトークン
 }
 
@@ -221,7 +228,7 @@ function keyN(p, i, s) {
     mv = true;
   }
 
-  if (mv) drwU(p);
+  if (mv) drwL(p);
 }
 
 /* ----------------------------------------------------------
@@ -233,8 +240,8 @@ function keyP(p, i, s) {
   // 8文字種の入力（上限まで）
   PWK.forEach(([b, ch]) => {
     if (!GP.dn(i, b)) return;
-    if (s.pw.length >= MXL) {
-      s.err = `${MXL}文字までです`;
+    if (s.pw.length >= PMAX) {
+      s.err = `${PMAX}文字までです`;
     } else {
       s.pw += ch;
       s.err = "";
@@ -253,8 +260,8 @@ function keyP(p, i, s) {
   }
 
   if (GP.dn(i, OKB)) {
-    if (s.pw.length < MIN) {
-      s.err = `${MIN}文字以上です`;
+    if (s.pw.length < PMIN) {
+      s.err = `${PMIN}文字以上です`;
     } else {
       const tok = auth(s.nam, s.pw);
       s.pw = ""; // パスワードは残さない
@@ -269,41 +276,46 @@ function keyP(p, i, s) {
     mv = true;
   }
 
-  if (mv) drwU(p);
+  if (mv) drwL(p);
 }
 
 /* ----------------------------------------------------------
-   keyD(p, i, s): ログイン済みのときの操作（やり直しだけ）
+   keyD(p, i): ログイン済みのときの操作（やり直しだけ）
+   ※ 進み具合は作り直すだけなので、s は受け取らない
    ---------------------------------------------------------- */
-function keyD(p, i, s) {
+function keyD(p, i) {
   if (!GP.dn(i, NGB)) return;
   GP.lout(p); // ゲストに戻す
-  sts[p] = nSt();
-  drwU(p);
+  lgSt[p] = nSt();
+  drwL(p);
 }
 
 /* ==========================================================
-   ■ 進行機能（使う側のループから呼ぶ）
+   ■ 進行機能（使う側から呼ぶ）
    ========================================================== */
 
 /* ----------------------------------------------------------
-   opn(n): ログインを始める。n人分の列だけ出して、最初から選び直させる
+   rdy(): 名前の一覧の取得を待つ Promise を返す
+   ・ログインに入る前に await しておけば、仮の名前が一瞬見える事故を防げる
    ---------------------------------------------------------- */
-function opn(n) {
-  for (let p = 0; p < GP.MAX; p++) {
-    sts[p] = nSt();
-    cels[p].style.display = p < n ? "" : "none";
-    drwU(p);
-  }
-  if (root) root.style.display = "";
+function rdy() {
+  return nmP;
 }
 
 /* ----------------------------------------------------------
-   cls(): ログインの列を隠す（人数選択に戻るとき）
-   ※ ログイン結果（name / tok）は gamepadAPI 側に残したままにする
+   opn(n): ログインを始める。n人分の列だけ出して、最初から選び直させる
+   ・名前の一覧（option）は、ここで列ごとに作る
    ---------------------------------------------------------- */
-function cls() {
-  if (root) root.style.display = "none";
+function opn(n) {
+  for (let p = 0; p < GP.MAX; p++) {
+    lgSt[p] = nSt();
+    if (lgCords[p]) lgCords[p].style.display = p < n ? "" : "none";
+
+    const nm = lEl(p, "Name");
+    if (nm) mkOpt(nm); // 列ごとに同じ内容を入れる（各自が別の行を選べるように）
+
+    drwL(p);
+  }
 }
 
 /* ----------------------------------------------------------
@@ -315,10 +327,12 @@ function stp(n) {
     const i = slt(p);
     if (i < 0) continue; // 切断中
 
-    const s = sts[p];
+    const s = lgSt[p];
+    if (!s) continue;
+
     if (s.st === "name") keyN(p, i, s);
     else if (s.st === "pw") keyP(p, i, s);
-    else keyD(p, i, s);
+    else keyD(p, i);
   }
 }
 
@@ -327,12 +341,14 @@ function stp(n) {
    ---------------------------------------------------------- */
 function fin(n) {
   for (let p = 0; p < n; p++) {
-    if (sts[p].st !== "done") return false;
+    if (!lgSt[p] || lgSt[p].st !== "done") return false;
   }
   return true;
 }
 
 /* ==========================================================
-   ■ 公開する関数
+   ■ 公開する関数（export したものだけ外から使える）
+   lgSt / nmL / nmP などの内部の状態と、定数は export しない。
+   外から書き換えるものではないので公開しない
    ========================================================== */
-export { mk, opn, cls, stp, fin };
+export { rdy, opn, stp, fin };

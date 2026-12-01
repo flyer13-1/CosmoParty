@@ -1,11 +1,32 @@
 /* ==========================================================
-   ・コントローラの読み取り、割り当て、選択人数の保持は gamepadAPI.js 側
+   Member.js  人数選択画面（1画面を2フェーズで切り替える）
+   ・コントローラの読み取り、割り当て、選択人数とログイン結果の保持は
+     gamepadAPI.js 側
+   ・ログインの中身は Login.js 側。このファイルはフェーズの切り替えと、
+     ループからの呼び出しだけを持つ
    ・このファイルは「画面の表示」と「ボタンの反応」を担当する
    ※ 入力確認の枠（上下左右・ABXY）は、JSが #connectPad の中に各P分を作る。
      HTMLには書かない。コントローラ名などの情報は .player 側にまとめる
+   ※ alert は使わない。JSが止まって requestAnimationFrame のループが停まり、
+     コントローラ入力を取りこぼすため。通知は notice.js を使う
+
+   【フェーズ】pha = "cnt" → "lgin"
+     cnt  … 人数を選び、STARTボタンでコントローラを参加させる。
+            選んだ人数ぶん全員そろうと「参加人数を確定」が押せる
+            ・カーソル（↑↓）とボタン（A / B）は baseMove に任せる
+            ・参加だけは「どの台が押したか」が要るので、ここで dn(idx) を見る
+              → A は baseMove の決定に使うので、参加は START に分けてある
+     lgin … 参加人数ぶんが同時並行でログインする（中身は Login.js）。
+            下の入力確認（#connectPad）はそのまま出したままにする。
+            全員終わると「次へ」が押せる（STARTで進む）
+            ・カーソルは使わない（Pごとに別の列を操作するため）。
+              baseMove の stp() はこのフェーズでは呼ばない
    ========================================================== */
 "use strict"; //jsのモード
 import * as GP from "./gamepadAPI.js";
+import * as NT from "./notice.js";
+import * as BM from "./baseMove.js";
+import * as LG from "./Login.js";
 
 /* ==========================================================
    ■ 要素の宣言
@@ -14,11 +35,17 @@ import * as GP from "./gamepadAPI.js";
 /* ---- DOM要素宣言 ---- */
 const cntBtn = document.querySelectorAll(".count"); // 人数ボタン（count button）
 const plCords = document.querySelectorAll(".player"); // プレイヤーカード（player cards）
-const nxt = document.getElementById("nextBtn"); // 「参加人数を確定」ボタン
+const plcCnt = document.getElementById("connectPlace"); // 人数選択の置き場所
+const plcLg = document.getElementById("loginPlace"); // ログインの置き場所
 const padLn = document.getElementById("connectPad"); // 入力確認ラインの置き場所
+const bak = document.getElementById("backBtn"); // 戻るボタン
+const fix = document.getElementById("fixBtn"); // 「参加人数を確定」ボタン
+const nxt = document.getElementById("nextBtn"); // 「次へ」ボタン
 
 /* ---- 変数・定数宣言 ---- */
-const BTN = 0; // 参加に使うボタン番号（0 = Aボタン）
+// 参加に使うボタン番号（9 = START）。A は baseMove の決定に使うので分けてある
+const BTN = 9;
+let pha = "cnt"; // 今のフェーズ（"cnt" = 人数選択 / "lgin" = ログイン）
 
 /* ==========================================================
    ■ 初期化
@@ -26,15 +53,21 @@ const BTN = 0; // 参加に使うボタン番号（0 = Aボタン）
 
 /* ----------------------------------------------------------
    init(): 画面を開いたときの準備
+   ・gamepadAPI 側の不具合を通知で出せるようにする（最初に登録する）
    ・前の割り当てを消す（この画面に入るたびに参加し直す）
    ・#connectPad に入力確認のボタン列を作る（1回だけ）
    ・保存してある選択人数を、画面に反映する
+   ※ 名前の一覧の取得は Login.js が読み込み時に自分で始める
    ※ 呼び出しはファイルの一番最後（下の「起動」）
    ---------------------------------------------------------- */
 function init() {
+  // 読み込み時に出た分も、登録した時点でまとめて届く
+  GP.onErr((m) => NT.notice(m));
+
   GP.rst(); // 全員の割り当てを消す
   mkK(); // 入力確認の枠を作る
   setPlCnt(GP.getTar()); // 保存済みの人数（無ければ初期値）で画面を整える
+  BM.set(); // カーソルの対象（[data-fwd]）を集める
 }
 
 /* ==========================================================
@@ -56,7 +89,7 @@ function pEl(p, k) {
 function drawP(p) {
   const g = GP.pad(p); // そのPのコントローラ（未参加・切断なら null）
   pEl(p, "Img").style.display = g ? "block" : "none";
-  pEl(p, "Text").textContent = g ? "SUCCESS" : "Aボタンで参加";
+  pEl(p, "Text").textContent = g ? "SUCCESS" : "STARTボタンで参加";
   pEl(p, "Name").textContent = g ? `Slot ${g.index} / ${g.id}` : "";
 }
 
@@ -74,12 +107,14 @@ function drawAll() {
 
 /* ----------------------------------------------------------
    setPlCnt(n): 選択人数を n にして、画面に反映する
+   ・ログイン中は変えさせない（参加者が決まった後なので）
    ・gamepadAPI 側に人数を保存（範囲外ならここで終了）
    ・人数を超えたカードと、その入力確認ラインを隠す
    ・選んだ人数のボタンだけ .sel を付ける
    ・確定ボタンの有効/無効を再判定
    ---------------------------------------------------------- */
 function setPlCnt(n) {
+  if (pha !== "cnt") return; // ログイン中は人数を変えられない
   if (!GP.setTar(n)) return; // 1〜4 の整数以外は無視
 
   plCords.forEach((d, i) => {
@@ -126,16 +161,25 @@ function join(idx) {
 /* ---- イベントリスナ ---- */
 // 切断通知: gamepadAPI 側で繰り上げ済みなので、全員分を描き直して知らせる
 GP.onCut((p) => {
+  // ログイン中に抜けた場合は、参加者が変わってしまうので人数選択に戻す。
+  // 繰り上げで P の中身がずれ、誰がどの列でログインしていたか合わなくなるため。
+  // 済んでいるログイン結果（name / tok）は gamepadAPI 側に残る
+  if (pha === "lgin") {
+    toCnt();
+    NT.notice(`${p + 1}Pのコントローラが切断されました。\n人数選択に戻ります。`);
+    return;
+  }
+
   // 繰り上げで後ろの人が入ってきたか（入ってきていれば、そのPは今つながっている）
   const up = GP.live(p);
 
   drawAll(); // Pの中身が入れ替わるので全員分
-  ready(); // 確定ボタンを再判定（alert は画面を止めるので、先に済ませる）
+  ready(); // 確定ボタンを再判定
 
-  alert(
+  NT.notice(
     `${p + 1}Pのコントローラが切断されました。` +
       (up ? "\n後ろのプレイヤーを繰り上げました。" : ""),
-  ); // ポップアップ
+  );
 });
 
 /* ==========================================================
@@ -145,6 +189,9 @@ GP.onCut((p) => {
 /* ----------------------------------------------------------
    ready(): 選択人数ぶん全員のコントローラが「今つながっている」か調べて、
    確定ボタンの有効/無効を切り替える
+   ・有効/無効が変わったときだけ BM.set() を呼び直す。
+     baseMove は disabled の項目を対象から外すので、集め直さないと
+     確定ボタンにカーソルが来ない（毎フレーム呼ぶとカーソルが戻り続ける）
    ---------------------------------------------------------- */
 function ready() {
   const n = GP.getTar(); // 選択人数
@@ -155,19 +202,86 @@ function ready() {
       break;
     }
   }
-  nxt.disabled = !ok; // 全員OKなら押せる
+
+  if (fix.disabled === ok) {
+    fix.disabled = !ok; // 全員OKなら押せる
+    if (pha === "cnt") BM.set(); // 項目が増減したので集め直す
+  }
+}
+
+/* ==========================================================
+   ■ フェーズ切り替え機能
+   ========================================================== */
+
+/* ----------------------------------------------------------
+   toLgin(): ログインのフェーズに進む
+   ・上段を入れ替える（人数選択 → ログイン）。下の入力確認はそのまま
+   ・人数ボタンは押させない（参加者が決まった後なので）
+   ---------------------------------------------------------- */
+function toLgin() {
+  pha = "lgin";
+
+  plcCnt.style.display = "none";
+  plcLg.style.display = "";
+
+  fix.style.display = "none";
+  nxt.style.display = "";
+  nxt.disabled = true; // 全員終わるまで押せない
+
+  cntBtn.forEach((b) => (b.disabled = true));
+
+  LG.opn(GP.getTar()); // 人数分の列を出して、最初から選び直させる
+}
+
+/* ----------------------------------------------------------
+   toCnt(): 人数選択のフェーズに戻る
+   ・ログイン結果（name / tok）は gamepadAPI 側に残したままにする
+   ---------------------------------------------------------- */
+function toCnt() {
+  pha = "cnt";
+
+  plcLg.style.display = "none";
+  plcCnt.style.display = "";
+
+  nxt.style.display = "none";
+  fix.style.display = "";
+
+  cntBtn.forEach((b) => (b.disabled = false));
+
+  drawAll();
+  ready();
+  BM.set(); // 項目が入れ替わったので集め直す（カーソルは先頭に戻る）
 }
 
 /* ---- イベントリスナ ---- */
-nxt.addEventListener("click", () => {
+// 戻る: ログイン中なら人数選択へ。人数選択からは前の画面へ
+bak.addEventListener("click", () => {
+  if (pha === "lgin") toCnt();
+  else history.back();
+});
+
+// 参加人数を確定: 保存内容を確かめてからログインへ
+fix.addEventListener("click", async () => {
   for (let p = GP.getTar(); p < GP.MAX; p++) GP.rst(p); // 人数外のPの割り当てを消す
 
   const bad = GP.vfy(); // 保存内容を読み直して確認（問題の説明の配列）
   if (bad.length > 0) {
-    alert("保存内容に問題があります。\n" + bad.join("\n"));
-    return; // 遷移しない
+    NT.notice("保存内容に問題があります。\n" + bad.join("\n"));
+    return; // 進まない
   }
-  // location.href = "4-2.html"; // 遷移先は未定（決まったら有効にする）
+
+  fix.disabled = true; // 二度押しで待ちが重ならないようにする
+  await LG.rdy(); // 名前の一覧が届くのを待つ（普通は即終わる）
+  toLgin();
+});
+
+// 次へ: 全員のログインが終わっていれば次の画面へ
+nxt.addEventListener("click", () => {
+  if (!LG.fin(GP.getTar())) return; // 念のため（ボタンは無効になっている）
+
+  // TODO: 遷移先が決まったら、通知を見せてから移る形にする
+  //   NT.notice("ゲーム選択へ進みます。", 1000, () => (location.href = "List.html"));
+  NT.notice("全員のログインが終わりました。（遷移先は未定）");
 });
 
 /* ==========================================================
@@ -235,20 +349,46 @@ function showK() {
 
 /* ----------------------------------------------------------
    loop(): 毎フレーム呼ばれる
-   1. コントローラを読む（フレームの頭で1回だけ）
-   2. Aボタンを押した瞬間のコントローラを参加登録
-   3. 入力確認・次へボタンを更新
+   1. コントローラを読む（フレームの頭で1回だけ。baseMove と Login.js は呼ばない）
+   2. フェーズごとの処理
+      cnt  … カーソルとボタンは baseMove。STARTを押した台を参加登録 →
+             確定ボタンを判定
+      lgin … 各Pのログイン操作を受け付け → 次へボタンを判定
+             ここでは BM.stp() を呼ばない。単一カーソルが各Pの操作とぶつかる
+   3. 入力確認を更新（どちらのフェーズでも出したままにする）
    4. 次のフレームでもう一度 loop を呼ぶ
    ---------------------------------------------------------- */
 function loop() {
   GP.poll(); // 1. 読む（押した瞬間の判定もここで更新される）
 
-  for (let i = 0; i < GP.MAX; i++) {
-    if (GP.dn(i, BTN)) join(i); // 2. Aを押した瞬間なら参加
+  if (pha === "cnt") {
+    BM.stp(); // 2. カーソル移動（↑↓）と 決定(A) / 戻る(B)
+
+    for (let i = 0; i < GP.MAX; i++) {
+      if (GP.dn(i, BTN)) join(i); //    STARTを押した瞬間なら、その台を参加
+    }
+    ready(); //    抜き差しも拾う
+  } else {
+    const n = GP.getTar();
+    const was = LG.fin(n); // この入力を処理する前の状態
+
+    LG.stp(n); // 2. ログインの操作
+
+    const now = LG.fin(n);
+    nxt.disabled = !now;
+
+    // 全員そろった瞬間に、次にすることを知らせる
+    if (!was && now) {
+      NT.notice("全員のログインが終わりました。\nSTARTで次へ進みます。");
+    }
+
+    // 元から全員そろっていたときだけ START を「次へ」に使う。
+    // 最後の人が START でパスワードを決めたフレームでは was が false なので、
+    // その押下がそのまま次へに通ってしまうことがない
+    if (was && now && GP.anyDn(BTN)) nxt.click();
   }
 
   showK(); // 3. 入力確認（押している間だけ光る）
-  ready(); //    次へ（抜き差しも拾う）
 
   requestAnimationFrame(loop); // 4. 次のフレームへ
 }

@@ -7,9 +7,15 @@
        .count / .count.sel … 人数ボタン / 選択中（赤枠）
        #connectPlace … プレイヤーカードの並び
        .player … プレイヤーカード（中に h3, img, p, .name。情報はここに集める）
+       #loginPlace … ログインの列の並び（人数選択と入れ替わる）
+       .loginPlayer … ログインの列（中に h3, label, select, input, .hint）
+       select / option:checked … 名前の一覧（JSが option を作り選択行を動かす）
+       select.lock … 名前が決まった後（暗くする）
+       .hint … 操作の説明・エラー（JSが書き換える）
        #connectPad … 入力確認ラインの並び（ボタンだけ）
        .keys / .key / .key.on … 入力確認（JSが #connectPad の中に各P分を作る）
-       #nextBtn … 参加人数を確定（disabled のとき薄く表示）
+       #backBtn … 戻る（左下）
+       #fixBtn / #nextBtn … 参加人数を確定 / 次へ（右下。JSが入れ替える）
    ========================================================== */
 
 /* ---- 色などの共通値（ここだけ変えれば全体が変わる） ---- */
@@ -127,6 +133,94 @@ header ul {
   word-break: break-all; /* 長い機種名を折り返す */
 }
 
+/* ---- 中段: ログインの列（#connectPlace と入れ替わる） ----
+   カードと同じ区切り（同じ幅・同じ間隔・中央寄せ）にして、
+   入力確認ラインとの縦の並びをそろえる */
+#loginPlace {
+  display: flex;
+  justify-content: center;
+  gap: 1.6rem;
+  padding: 3rem 4rem 0;
+}
+
+.loginPlayer {
+  box-sizing: border-box;
+  width: 21.5rem; /* .player と同じ幅 */
+  min-height: 26rem;
+  padding: 1.4rem 1rem;
+  background: var(--crd);
+  border: 0.15rem solid var(--mut);
+  border-radius: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  text-align: left; /* body の中央寄せを、この中だけ左寄せに戻す */
+}
+.loginPlayer h3 {
+  margin: 0 0 0.4rem;
+  color: var(--org); /* 「1P」はオレンジ */
+  font-size: 2.4rem;
+  text-align: center;
+}
+.loginPlayer label {
+  font-size: 1.2rem;
+  color: var(--mut);
+}
+
+/* パスワードの欄。打ち込む欄ではなく、コントローラの入力を映す表示専用
+   （readonly なのでキーボードからは変えられず、JS の代入だけが通る） */
+.loginPlayer input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 2.8rem;
+  padding: 0 0.6rem;
+  font-family: inherit;
+  font-size: 1.4rem;
+  color: #fff;
+  background: #1b1b1b;
+  border: 0.1rem solid var(--mut);
+  border-radius: 0.4rem;
+  cursor: default;
+}
+
+/* 名前の一覧。option は JS が作り、選択行（selectedIndex）をコントローラで動かす。
+   size を付けてリストボックスにしてあるので、何行か見えたまま選べる。
+   pointer-events: none と HTML 側の tabindex="-1" で、マウスとキーボードからは
+   触れないようにする（値を変えるのは JS だけ） */
+.loginPlayer select {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.2rem 0 0.4rem;
+  padding: 0.2rem;
+  font-family: inherit;
+  font-size: 1.3rem;
+  color: #fff;
+  background: #1b1b1b;
+  border: 0.1rem solid var(--mut);
+  border-radius: 0.4rem;
+  pointer-events: none; /* クリックで開かせない */
+}
+.loginPlayer option {
+  padding: 0.15rem 0.4rem;
+}
+/* カーソルのある行。select にフォーカスを当てないので、この指定が効く */
+.loginPlayer option:checked {
+  color: #000;
+  background: var(--yel);
+}
+/* 名前が決まった後（パスワード入力中・完了）は少し暗くする */
+.loginPlayer select.lock {
+  opacity: 0.6;
+}
+
+/* 操作の説明・エラー（JSが書き換える） */
+.hint {
+  margin: 0.2rem 0 0;
+  font-size: 1.1rem;
+  line-height: 1.35;
+  color: var(--mut);
+}
+
 /* ---- 下段: 入力確認ラインの並び（ボタンだけ。JSが各P分を作る） ----
    #connectPlace と同じ指定（同じ幅・同じ間隔・中央寄せ）にして、
    カードの真下にボタンがそろうようにする */
@@ -175,14 +269,18 @@ main button {
   border-radius: 0.7rem;
   cursor: pointer;
 }
-main button:not(#nextBtn) {
+#backBtn {
   left: 4rem; /* 戻る */
 }
+/* 「参加人数を確定」と「次へ」は同じ位置。JSが表示を入れ替える */
+#fixBtn,
 #nextBtn {
-  right: 4rem; /* 参加人数を確定 */
+  right: 4rem;
+}
+#fixBtn {
   width: 20rem; /* 文字数が多いので、戻るより広くとる */
 }
-/* 確定が押せないとき（全員そろっていない）は薄く表示 */
+/* 押せないとき（全員そろっていない / ログインが終わっていない）は薄く表示 */
 main button:disabled {
   opacity: 0.35;
   cursor: not-allowed;
