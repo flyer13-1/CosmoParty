@@ -14,20 +14,29 @@
 </head>
 
 <body>
+	<!--
+	  画面操作は htmls/ と同じ作り（htmls/SignUp.html から移した）
+	  ・novalidate … 入力チェックの文言は SignUp.js が全部出す（ブラウザの吹き出しは使わない）
+	  ・data-fwd      … baseMove.js がカーソルを回す項目（上から順に回る）
+	    data-fwd-back … Bボタンで押す項目
+	    data-fwd-msg  … サーブレットが入れた文の枠。baseMove.js が通知に流して空にする
+	-->
 	<main class="register-container">
 		<h1>プレイヤー登録</h1>
+		<p>コントローラーの場合、矢印キーで選択し、Aボタンで決定します。</p>
 
 		<!-- 登録フォーム -->
-		<form action="${pageContext.request.contextPath}/SignUp" method="post">
+		<form id="signUpFrm" action="${pageContext.request.contextPath}/SignUp"
+			method="post" novalidate>
 
 			<!-- プレイヤー名 -->
 			<div class="form-group">
 
 				<label for="playerName">プレイヤー名</label> <input type="text"
-					id="playerName" name="playerName" placeholder="name" maxlength="20"
-					autocomplete="off" required>
+					id="playerName" name="playerName" placeholder="name" maxlength="30"
+					autocomplete="off" required data-fwd>
 
-				<p class="error-message">${nameError}</p>
+				<p class="error-message" data-fwd-msg>${nameError}</p>
 
 			</div>
 
@@ -37,9 +46,13 @@
 
 				<label for="password">パスワード</label> <input type="password"
 					id="password" name="password" placeholder="●●●●●●"
-					minlength="6" maxlength="20" autocomplete="new-password" required>
+					minlength="6" maxlength="20" autocomplete="new-password" required
+					data-fwd>
 
-				<p class="error-message">${passwordError}</p>
+				<p class="hint-message">
+					↑→↓← は N / E / S / W、ほかに A / B / X / Y。6〜20文字
+				</p>
+				<p class="error-message" data-fwd-msg>${passwordError}</p>
 
 			</div>
 
@@ -50,9 +63,9 @@
 				<label for="confirmPassword"> パスワード（再度入力） </label> <input
 					type="password" id="confirmPassword" name="confirmPassword"
 					placeholder="●●●●●●" minlength="6" maxlength="20"
-					autocomplete="new-password" required>
+					autocomplete="new-password" required data-fwd>
 
-				<p class="error-message">${passwordMatchError}</p>
+				<p class="error-message" data-fwd-msg>${passwordMatchError}</p>
 
 			</div>
 
@@ -62,7 +75,8 @@
 
 				<label>アバターカラー</label>
 
-				<div class="color-list">
+				<!-- まとまりごと1項目として扱う（←→ で色を選ぶ） -->
+				<div class="color-list" data-fwd>
 
 					<label class="color-option"> <input type="radio"
 						name="color" value="1" required> <span
@@ -98,20 +112,20 @@
 
 				</div>
 
-				<p class="error-message">${colorError}</p>
+				<p class="error-message" data-fwd-msg>${colorError}</p>
 
 			</div>
 
 
 			<!-- 登録結果 -->
-			<p class="error-message">${registerError}</p>
-			<p class="success-message">${registerSuccess}</p>
+			<p class="error-message" data-fwd-msg>${registerError}</p>
+			<p class="success-message" data-fwd-msg>${registerSuccess}</p>
 
 
 			<!-- 登録ボタン -->
 			<div class="form-row">
 
-				<button type="submit" class="register-btn">登録する</button>
+				<button type="submit" class="register-btn" data-fwd>登録する</button>
 
 			</div>
 
@@ -122,7 +136,7 @@
 		<div class="back-area">
 
 			<a href="${pageContext.request.contextPath}/TitleCon"
-				class="back-link"> ← 戻る </a>
+				class="back-link" data-fwd data-fwd-back> ← 戻る </a>
 
 		</div>
 
