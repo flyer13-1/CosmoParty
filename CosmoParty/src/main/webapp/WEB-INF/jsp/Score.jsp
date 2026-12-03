@@ -149,9 +149,16 @@
 %>
 		</div>
 
-		<!-- ⑤ 戻る -->
+		<!-- ⑤ 戻る と 操作ガイド -->
 		<div class="back-area">
 			<a href="${pageContext.request.contextPath}/TitleCon" class="back-btn" data-fwd data-fwd-back>戻る</a>
+
+			<!-- 操作ガイド。暗くならないので、どちら側にいても読める -->
+			<p class="guide">
+				↑↓ ゲームを選ぶ<br>
+				A で決定 → ←→ で難易度<br>
+				B で一つ戻る
+			</p>
 		</div>
 
 	</main>

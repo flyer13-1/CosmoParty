@@ -12,6 +12,13 @@
   box-sizing: border-box;
 }
 
+:root {
+  --cur: #ff2b3a; /* カーソルがある項目の枠（赤） */
+  --sel: #ff803c; /* 選ばれているものの枠（オレンジ） */
+  --bw: 5px; /* 枠の太さ。カーソルが無いときは透明で同じ太さを取っておく
+                （太さが変わると中の文字がずれるため） */
+}
+
 body {
   margin: 0;
   width: 100vw;
@@ -66,7 +73,7 @@ body {
 
   background-color: #fff;
   color: #102b43;
-  border: 3px solid transparent;
+  border: var(--bw) solid transparent;
   border-radius: 10px;
 
   font-size: 22px;
@@ -77,7 +84,7 @@ body {
 
 /* 選ばれているゲーム（カーソルが難易度に移っても分かるように残す） */
 .game-btn.sel {
-  border-color: #ffb48c;
+  border-color: var(--sel);
 }
 
 /* ==========================================================
@@ -89,6 +96,21 @@ body {
 
   padding: 0 35px 35px;
   border-right: 1px solid #ccc;
+
+  /* 戻るボタンの右に操作ガイドを置く（下ぞろえ） */
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+/* 操作ガイド。カーソルがどちら側にあっても読めるよう、暗くしない */
+.guide {
+  margin: 0;
+
+  font-size: 14px;
+  line-height: 1.7;
+  color: #a5a8c3;
+  white-space: nowrap;
 }
 
 .back-btn {
@@ -101,7 +123,7 @@ body {
 
   background-color: #fff;
   color: #102b43;
-  border: 3px solid transparent;
+  border: var(--bw) solid transparent;
   border-radius: 10px;
 
   font-size: 22px;
@@ -138,7 +160,7 @@ body {
 
   margin: 0 35px 25px;
   padding: 5px;
-  border: 3px solid transparent;
+  border: var(--bw) solid transparent;
   border-radius: 14px;
 
   display: flex;
@@ -175,7 +197,7 @@ body {
 
 /* 選ばれている難易度 */
 .lv-opt input:checked + .lv-name {
-  border-color: #ff803c;
+  border-color: var(--sel);
 }
 
 /* ==========================================================
@@ -268,17 +290,18 @@ body {
 .game-btn:focus,
 .back-btn:focus,
 .lv-list:focus {
-  outline: none; /* 既定の枠は消して、自前のオレンジ枠にそろえる */
-  border-color: #ff803c;
+  outline: none; /* 既定の枠は消して、自前の赤枠にそろえる */
+  border-color: var(--cur);
 }
 
 /* ==========================================================
    ■ 操作していない側を薄暗くする
    どちら側にカーソルがあるかは Score.js が .score-screen に付ける
+   ※ .guide（操作ガイド）は対象に入れない。読めないと意味がないため
    ========================================================== */
 
 .game-list,
-.back-area,
+.back-btn,
 .score-title,
 .lv-list,
 .rank-area {
@@ -293,7 +316,7 @@ body {
 }
 
 .score-screen.on-right .game-list,
-.score-screen.on-right .back-area {
+.score-screen.on-right .back-btn {
   opacity: 0.4;
 }
 
@@ -315,6 +338,16 @@ body {
 
   .back-area {
     padding: 0 10px 10px;
+
+    /* 幅が足りないので、ガイドはボタンの下に回す */
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .guide {
+    font-size: 11px;
+    line-height: 1.5;
   }
 
   .score-title {
