@@ -60,8 +60,8 @@ public class SignUpDAO extends base{
 		return success;
 	}
 	
-	//アカウント検索
-	protected PlayerJb find(PlayerJb player) {
+	//アカウント検索（ログインの認証にも使う。Model の BO から呼ぶので public）
+	public PlayerJb find(PlayerJb player) {
 		PlayerJb result = null;
 
 		try {

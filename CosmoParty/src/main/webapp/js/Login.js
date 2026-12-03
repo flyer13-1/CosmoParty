@@ -18,8 +18,10 @@
             先頭の「ゲスト」を選んだ場合は pw を飛ばして done
      pw   … コマンド入力でパスワードを入れる。
             ↑→↓← = N/E/S/W と A/B/X/Y の8文字種のみ（DBjob.md の仕様）
-            STARTで決定 / SELECTで1字削除（空のときは name に戻る）
-     done … ログイン済み。SELECTでやり直せる
+            STARTで決定 / BACKで1字削除（空のときは name に戻る）
+     done … ログイン済み。BACKでやり直せる
+     ※ BACK は Gamepad API の8番。パッドによって BACK / VIEW / SELECT /
+       SHARE と刻印が違うが、同じ位置のボタン
 
    ※ パスワードは保存しない。決定したら変数からも消す
    ========================================================== */
@@ -38,9 +40,9 @@ const lgCords = document.querySelectorAll(".loginPlayer"); // ログインの列
 const GST = "ゲスト"; // 一覧の先頭に出す表示名
 const GSV = "guest"; // サーバ側のゲスト名（一覧に入っていても落とす）
 
-// 名前の一覧を取る先。相対パスなので、/CosmoParty/MemberCom から開けば
-// /CosmoParty/login に当たる。置き場所が変わってもここ1か所で済む
-const LGURL = "login";
+// 名前の一覧を取る先。相対パスなので、/CosmoParty/MemberCon から開けば
+// /CosmoParty/LoginCon に当たる。置き場所が変わってもここ1か所で済む
+const LGURL = "LoginCon";
 // 取得できなかったときに使う仮の名前。サーバがつながれば使われない
 const NMS = ["TAKUTO", "KOGAWA", "MITUHIRA", "OGINO", "TAKAHASHI"];
 
@@ -59,7 +61,7 @@ const UP = 12; // ↑（一覧のカーソル移動）
 const DW = 13; // ↓（一覧のカーソル移動）
 const DEC = 0; // A（一覧の決定）
 const OKB = 9; // START（パスワードの決定）
-const NGB = 8; // SELECT（1字削除 / やり直し）
+const NGB = 8; // BACK（1字削除 / やり直し）。VIEW / SELECT / SHARE とも刻印される
 const PMIN = 6; // パスワードの最小文字数（DBjob.md）
 const PMAX = 20; // パスワードの最大文字数（DBjob.md）
 
@@ -172,10 +174,10 @@ function drwL(p) {
   } else if (s.st === "pw") {
     pw.value = s.pw; // type="password" なので ● で表示される
     hn.textContent =
-      s.err || `方向+ABXYで入力（${s.pw.length}字）/ START決定 / SELECT削除`;
+      s.err || `方向+ABXYで入力（${s.pw.length}字）/ START決定 / BACK削除`;
   } else {
     pw.value = "";
-    hn.textContent = "ログイン完了（SELECTでやり直し）";
+    hn.textContent = "ログイン完了（BACKでやり直し）";
   }
 }
 
