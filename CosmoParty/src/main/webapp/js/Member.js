@@ -7,6 +7,9 @@
    ・このファイルは「画面の表示」と「ボタンの反応」を担当する
    ※ 入力確認の枠（上下左右・ABXY）は、JSが #connectPad の中に各P分を作る。
      HTMLには書かない。コントローラ名などの情報は .player 側にまとめる
+   ※ 操作ガイド（戻るボタンの右横の #guide）の文は、フェーズで変わるので
+     このファイルが入れる（GDE の表）。Pごとの細かい操作は Login.js の
+     #loginNHint 側に出るので、ここには書かない
    ※ alert は使わない。JSが止まって requestAnimationFrame のループが停まり、
      コントローラ入力を取りこぼすため。通知は notice.js を使う
 
@@ -41,11 +44,35 @@ const padLn = document.getElementById("connectPad"); // 入力確認ラインの
 const bak = document.getElementById("backBtn"); // 戻るボタン
 const fix = document.getElementById("fixBtn"); // 「参加人数を確定」ボタン
 const nxt = document.getElementById("nextBtn"); // 「次へ」ボタン
+const gde = document.getElementById("guide"); // 操作ガイド（戻るボタンの右横）
+const rng = document.getElementById("holdRing"); // B長押しの円ゲージ
 
 /* ---- 変数・定数宣言 ---- */
 // 参加に使うボタン番号（9 = START）。A は baseMove の決定に使うので分けてある
 const BTN = 9;
+// 戻るに使うボタン番号（1 = B）。ログイン中は長押しだけを戻るに使う。
+// B はパスワードの文字でもあるので、押した瞬間では区別が付かない
+const BKB = 1;
+// 長押しと認める長さ（ミリ秒）。フレーム数で数えると画面の更新頻度
+// （60Hz / 144Hz）で体感が変わってしまうので、時刻で計る
+const HLD = 2000;
+
 let pha = "cnt"; // 今のフェーズ（"cnt" = 人数選択 / "lgin" = ログイン）
+let hldT = 0; // B を押し始めた時刻（0 = 押していない）
+
+// フェーズごとの操作ガイド。改行は \n（CSS の .guide が pre-line で折る）
+// ・lgin の細かい操作は、Pごとの #loginNHint に Login.js が出すので書かない。
+//   ここには「全員で何をするか」だけ書く
+const GDE = {
+  cnt:
+    "↑↓ カーソル移動 / A 決定 / B 戻る\n" +
+    "START 参加（使うコントローラで押す）\n" +
+    "人数を選んでから、全員が参加",
+  lgin:
+    "各Pが自分のコントローラで操作\n" +
+    "操作は列ごとの説明を見る\n" +
+    "全員終わったら START で次へ / 1PのB長押しで人数選択へ",
+};
 
 /* ==========================================================
    ■ 初期化
@@ -67,6 +94,7 @@ function init() {
   GP.rst(); // 全員の割り当てを消す
   mkK(); // 入力確認の枠を作る
   setPlCnt(GP.getTar()); // 保存済みの人数（無ければ初期値）で画面を整える
+  drawG(); // 操作ガイドを出す（人数選択の分）
   BM.set(); // カーソルの対象（[data-fwd]）を集める
 }
 
@@ -91,6 +119,14 @@ function drawP(p) {
   pEl(p, "Img").style.display = g ? "block" : "none";
   pEl(p, "Text").textContent = g ? "SUCCESS" : "STARTボタンで参加";
   pEl(p, "Name").textContent = g ? `Slot ${g.index} / ${g.id}` : "";
+}
+
+/* ----------------------------------------------------------
+   drawG(): 操作ガイドを、今のフェーズに合わせて書き替える
+   ・フェーズが変わったときだけ呼ぶ（毎フレームは呼ばない）
+   ---------------------------------------------------------- */
+function drawG() {
+  gde.textContent = GDE[pha];
 }
 
 /* ----------------------------------------------------------
@@ -230,6 +266,7 @@ function toLgin() {
 
   cntBtn.forEach((b) => (b.disabled = true));
 
+  drawG(); // 操作ガイドをログインの分に替える
   LG.opn(GP.getTar()); // 人数分の列を出して、最初から選び直させる
 }
 
@@ -240,6 +277,10 @@ function toLgin() {
 function toCnt() {
   pha = "cnt";
 
+  // B長押しの途中で（マウスの戻るなどで）ここに来ても、ゲージが残らないようにする
+  hldT = 0;
+  drawR(-1);
+
   plcLg.style.display = "none";
   plcCnt.style.display = "";
 
@@ -248,9 +289,57 @@ function toCnt() {
 
   cntBtn.forEach((b) => (b.disabled = false));
 
+  drawG(); // 操作ガイドを人数選択の分に戻す
   drawAll();
   ready();
   BM.set(); // 項目が入れ替わったので集め直す（カーソルは先頭に戻る）
+}
+
+/* ----------------------------------------------------------
+   drawR(r): B長押しの円ゲージを描く
+   ・r は 0〜1（進み具合）。負のときは隠す
+   ---------------------------------------------------------- */
+function drawR(r) {
+  if (r < 0) {
+    rng.hidden = true;
+    return;
+  }
+  rng.hidden = false;
+  rng.style.setProperty("--p", Math.min(100, r * 100));
+}
+
+/* ----------------------------------------------------------
+   hldBak(): ログイン中の「B長押しで人数選択へ戻る」（毎フレーム呼ぶ）
+   ・ログイン中は単一カーソルを使わない（各Pの操作とぶつかる）ので、
+     戻るボタンにカーソルが行けない。その代わりがこの長押し
+   ・B はパスワードの文字でもある。文字はタップなので、2秒の長押しなら
+     打ち間違いで戻ってしまうことはない
+   ・押せるのは1Pだけ。戻ると全員のログインがやり直しになる操作なので、
+     誰か1人の都合で起こせないように持ち主を絞る
+   ・hold() はスロット番号で聞くので、pad(0) から index を取る
+   ---------------------------------------------------------- */
+function hldBak() {
+  const g = GP.pad(0); // 1Pのコントローラ（切断中は null）
+
+  // 離した（または切れた）。押し始めの時刻を捨ててゲージを消す
+  if (!g || !GP.hold(g.index, BKB)) {
+    if (hldT !== 0) {
+      hldT = 0;
+      drawR(-1);
+    }
+    return;
+  }
+
+  const now = performance.now();
+  if (hldT === 0) hldT = now; // 押し始めたフレーム
+
+  const r = (now - hldT) / HLD; // 0〜1
+  drawR(r);
+
+  if (r < 1) return; // まだ足りない
+
+  toCnt(); // 長押し達成。ゲージの片付けは toCnt がやる
+  NT.notice("人数選択に戻りました。\nログインはやり直しになります。");
 }
 
 /* ---- イベントリスナ ---- */
@@ -353,8 +442,10 @@ function showK() {
    2. フェーズごとの処理
       cnt  … カーソルとボタンは baseMove。STARTを押した台を参加登録 →
              確定ボタンを判定
-      lgin … 各Pのログイン操作を受け付け → 次へボタンを判定
+      lgin … 各Pのログイン操作を受け付け → 次へボタンを判定 →
+             1PのB長押しを判定
              ここでは BM.stp() を呼ばない。単一カーソルが各Pの操作とぶつかる
+             （そのため戻るはカーソルではなく B長押しで受ける）
    3. 入力確認を更新（どちらのフェーズでも出したままにする）
    4. 次のフレームでもう一度 loop を呼ぶ
    ---------------------------------------------------------- */
@@ -386,6 +477,8 @@ function loop() {
     // 最後の人が START でパスワードを決めたフレームでは was が false なので、
     // その押下がそのまま次へに通ってしまうことがない
     if (was && now && GP.anyDn(BTN)) nxt.click();
+
+    hldBak(); //    1PのB長押しなら人数選択へ戻す
   }
 
   showK(); // 3. 入力確認（押している間だけ光る）

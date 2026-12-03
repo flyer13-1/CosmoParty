@@ -16,7 +16,7 @@
     <!-- 原本は htmls/Member.html。直すときはあちらを先に直す
          ・data-fwd      … baseMove.js がカーソルを回す項目（上から順に回る）
            data-fwd-back … Bボタンで押す項目
-         ・名前の一覧は Login.js が contextPath/login から取る（相対の "login"）
+         ・名前の一覧は Login.js が contextPath/LoginCon から取る（相対の "LoginCon"）
          ・Login.js / baseMove.js / notice.js は Member.js が import する -->
   </head>
   <body>
@@ -114,6 +114,16 @@
         <section id="connectPad"></section>
 
         <button id="backBtn" data-fwd data-fwd-back>戻る</button>
+
+        <!-- B長押しの進捗（戻るボタンの上に出る円ゲージ）
+             ・ログイン中は単一カーソルを使わないので、B の長押しを戻るに使う
+             ・Member.js が --p（0〜100）を書き換えて輪を伸ばす
+             ・押していないときは hidden -->
+        <div id="holdRing" class="hold-ring" hidden><span>B</span></div>
+
+        <!-- 操作ガイド。中身はフェーズで変わるので Member.js が入れる
+             （Score.jsp の .guide と同じ役目） -->
+        <p id="guide" class="guide"></p>
         <button id="fixBtn" data-fwd disabled>参加人数を確定</button>
         <button id="nextBtn" disabled style="display: none">次へ</button>
       </article>

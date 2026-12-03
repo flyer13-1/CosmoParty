@@ -280,6 +280,67 @@ main button {
 #fixBtn {
   width: 20rem; /* 文字数が多いので、戻るより広くとる */
 }
+/* ---- B長押しの進捗（戻るボタンの上に出る円ゲージ） ----
+   位置の基準は 戻る と同じ body。
+   ・left は 戻る（left:4rem ＋ width:11rem）の横幅の中心にそろえた値
+     4 + (11 - 5) / 2 = 7rem
+   ・bottom は 戻る（bottom:3rem ＋ height:4.6rem）の上に 0.8rem 空けた値
+   ・輪は conic-gradient を円形マスクで中抜きして作る。--p（0〜100）が
+     伸びる割合で、書き換えるのは Member.js */
+.hold-ring {
+  position: absolute;
+  bottom: 8.4rem;
+  left: 7rem;
+
+  width: 5rem;
+  height: 5rem;
+  display: grid;
+  place-items: center;
+}
+/* display を自分で指定すると、ブラウザ既定の [hidden]{display:none} に
+   勝ってしまって hidden 属性が効かなくなる。ここで打ち消す */
+.hold-ring[hidden] {
+  display: none;
+}
+/* 輪そのもの。要素の中身（B の字）より後ろに敷く */
+.hold-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--yel) calc(var(--p, 0) * 1%), #2a3b4d 0);
+
+  /* 内側を抜いて輪にする。58%〜60% の 2% が輪と穴の境目のぼかし止め */
+  -webkit-mask: radial-gradient(farthest-side, #0000 58%, #000 60%);
+  mask: radial-gradient(farthest-side, #0000 58%, #000 60%);
+}
+/* 穴の中に出す「B」。::before より前に出すので position を付ける */
+.hold-ring span {
+  position: relative;
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--yel);
+}
+
+/* ---- 操作ガイド（戻るボタンの右横） ----
+   戻るが position:absolute なので、ガイドも同じ基準（body）で置く。
+   ・left は 戻る（left:4rem ＋ width:11rem）の右に 1rem 空けた位置
+   ・bottom は 戻ると同じ。文字の下端がボタンの下端にそろう
+   ・中身は Member.js が入れる（改行は \n なので pre-line で折る） */
+.guide {
+  position: absolute;
+  bottom: 3rem;
+  left: 16rem;
+
+  margin: 0;
+  max-width: 55rem; /* 右下の「参加人数を確定」に重ならない幅 */
+  font-size: 1.4rem;
+  line-height: 1.6;
+  color: var(--mut);
+  text-align: left; /* body の中央そろえを打ち消す */
+  white-space: pre-line;
+}
+
 /* 押せないとき（全員そろっていない / ログインが終わっていない）は薄く表示 */
 main button:disabled {
   opacity: 0.35;
