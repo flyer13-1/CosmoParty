@@ -1,252 +1,166 @@
-window.addEventListener("DOMContentLoaded", () => {
+const characterImage =
+    document.getElementById("characterImage");
 
-    const characterImage =
-        document.getElementById("characterImage");
+const colorRadios =
+    document.querySelectorAll(
+        'input[name="avatarColor"]'
+    );
 
-    const colorRadios =
-        document.querySelectorAll(
-            'input[name="avatarColor"]'
-        );
+const contextPath =
+    "/" + window.location.pathname.split('/')[1];
 
-    const registerBtn =
-        document.getElementById("registerBtn");
+let selectedColor = null;
 
-    const contextPath =
-        "/" + window.location.pathname.split("/")[1];
+colorRadios.forEach(function(radio){
 
-    let selectedColor = null;
+    radio.addEventListener("change", function(){
 
-    // -------------------------
-    // キャラクター変更
-    // -------------------------
-    colorRadios.forEach(radio => {
+        selectedColor = Number(radio.value);
 
-        radio.addEventListener("change", () => {
+        let imagePath = "";
 
-            selectedColor = Number(radio.value);
+        switch(radio.value){
 
-            let imagePath = "";
+            case "1":
+                imagePath = contextPath + "/img/red.png";
+                break;
 
-            switch (radio.value) {
+            case "2":
+                imagePath = contextPath + "/img/orange.png";
+                break;
 
-                case "1":
-                    imagePath =
-                        contextPath + "/img/red.png";
-                    break;
+            case "3":
+                imagePath = contextPath + "/img/yellow.png";
+                break;
 
-                case "2":
-                    imagePath =
-                        contextPath + "/img/orange.png";
-                    break;
+            case "4":
+                imagePath = contextPath + "/img/green.png";
+                break;
 
-                case "3":
-                    imagePath =
-                        contextPath + "/img/yellow.png";
-                    break;
+            case "5":
+                imagePath = contextPath + "/img/lightgreen.png";
+                break;
 
-                case "4":
-                    imagePath =
-                        contextPath + "/img/green.png";
-                    break;
+            case "6":
+                imagePath = contextPath + "/img/mint.png";
+                break;
 
-                case "5":
-                    imagePath =
-                        contextPath + "/img/lightgreen.png";
-                    break;
+            case "7":
+                imagePath = contextPath + "/img/sky.png";
+                break;
 
-                case "6":
-                    imagePath =
-                        contextPath + "/img/mint.png";
-                    break;
+            case "8":
+                imagePath = contextPath + "/img/blue.png";
+                break;
 
-                case "7":
-                    imagePath =
-                        contextPath + "/img/sky.png";
-                    break;
+            case "9":
+                imagePath = contextPath + "/img/purple.png";
+                break;
 
-                case "8":
-                    imagePath =
-                        contextPath + "/img/blue.png";
-                    break;
+            case "10":
+                imagePath = contextPath + "/img/pink.png";
+                break;
+        }
 
-                case "9":
-                    imagePath =
-                        contextPath + "/img/purple.png";
-                    break;
-
-                case "10":
-                    imagePath =
-                        contextPath + "/img/meteor.png";
-                    break;
-            }
-
-            characterImage.src = imagePath;
-            characterImage.style.display = "block";
-
-        });
-
+        characterImage.src = imagePath;
+        characterImage.style.display = "block";
     });
+});
 
-    // -------------------------
-    // 登録ボタン
-    // -------------------------
-    registerBtn.addEventListener("click", async () => {
+document.getElementById("registerBtn")
+.addEventListener("click", async function() {
 
-        const name =
-            document.getElementById("playerName")
-                .value.trim();
+    const name =
+        document.getElementById("playerName")
+        .value.trim();
 
-        const password =
-            document.getElementById("password")
-                .value;
+    const password =
+        document.getElementById("password")
+        .value;
 
-        const confirmPassword =
-            document.getElementById("confirmPassword")
-                .value;
+    const confirmPassword =
+        document.getElementById("confirmPassword")
+        .value;
 
-        // -------------------------
-        // エラー初期化
-        // -------------------------
-        document.getElementById("nameError")
-            .textContent = "";
+    document.getElementById("nameError").textContent = "";
+    document.getElementById("passwordError").textContent = "";
+    document.getElementById("passwordMatchError").textContent = "";
+    document.getElementById("colorError").textContent = "";
 
-        document.getElementById("passwordError")
-            .textContent = "";
+    let valid = true;
 
-        document.getElementById("passwordMatchError")
-            .textContent = "";
+    if(name === ""){
+        document.getElementById("nameError").textContent =
+            "プレイヤー名を入力してください";
+        valid = false;
+    }
 
-        document.getElementById("colorError")
-            .textContent = "";
+    if(password === ""){
+        document.getElementById("passwordError").textContent =
+            "パスワードを入力してください";
+        valid = false;
+    }
 
-        let valid = true;
+    if(confirmPassword === ""){
+        document.getElementById("passwordMatchError").textContent =
+            "再入力してください";
+        valid = false;
+    }
+    else if(password !== confirmPassword){
+        document.getElementById("passwordMatchError").textContent =
+            "パスワードが一致しません";
+        valid = false;
+    }
 
-        // -------------------------
-        // プレイヤー名
-        // -------------------------
-        if (name === "") {
+    if(selectedColor === null){
+        document.getElementById("colorError").textContent =
+            "カラーを選択してください";
+        valid = false;
+    }
 
-            document
-                .getElementById("nameError")
-                .textContent =
-                "プレイヤー名を入力してください";
+    if(!valid){
+        return;
+    }
 
-            valid = false;
-        }
+    const userData = new URLSearchParams();
 
-        // -------------------------
-        // パスワード
-        // -------------------------
-        if (password === "") {
+    userData.append("playerName", name);
+    userData.append("password", password);
+    userData.append("color", selectedColor);
 
-            document
-                .getElementById("passwordError")
-                .textContent =
-                "パスワードを入力してください";
+    try{
 
-            valid = false;
-        }
-
-        // -------------------------
-        // 確認パスワード
-        // -------------------------
-        if (confirmPassword === "") {
-
-            document
-                .getElementById("passwordMatchError")
-                .textContent =
-                "再入力してください";
-
-            valid = false;
-        }
-        else if (password !== confirmPassword) {
-
-            document
-                .getElementById("passwordMatchError")
-                .textContent =
-                "パスワードが一致しません";
-
-            valid = false;
-        }
-
-        // -------------------------
-        // カラー
-        // -------------------------
-        if (selectedColor === null) {
-
-            document
-                .getElementById("colorError")
-                .textContent =
-                "カラーを選択してください";
-
-            valid = false;
-        }
-
-        // -------------------------
-        // エラーがあれば終了
-        // -------------------------
-        if (!valid) {
-            return;
-        }
-
-        // -------------------------
-        // 動作確認
-        // -------------------------
-        alert("入力チェック成功");
-
-       /*
-        本番用登録処理
-
-        const userData =
-            new URLSearchParams();
-
-        userData.append(
-            "playerName",
-            name
-        );
-
-        userData.append(
-            "password",
-            password
-        );
-
-        userData.append(
-            "color",
-            selectedColor
-        );
-
-        try {
-
-            const response =
-                await fetch(
-                    registerBtn.dataset.url,
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type":
-                            "application/x-www-form-urlencoded"
-                        },
-                        body:
-                            userData.toString()
-                    }
-                );
-
-            const result =
-                await response.json();
-
-            if(result.success){
-                alert("登録成功");
-            }else{
-                alert(result.message);
+        const response = await fetch(
+            document.getElementById("registerBtn").dataset.url,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type":
+                    "application/x-www-form-urlencoded"
+                },
+                body: userData.toString()
             }
+        );
 
-        } catch(error){
+        if(!response.ok){
+            throw new Error(
+                "HTTPエラー：" + response.status
+            );
+        }
 
-            console.error(error);
+        const result = await response.json();
 
-            alert("サーバー接続エラー");
-        }*/
-        
-    });
+        if(result.success){
+            alert("登録成功");
+        }
+        else{
+            alert(result.message || "登録失敗");
+        }
+
+    }
+    catch(error){
+        console.error(error);
+        alert("サーバー接続エラー");
+    }
 
 });
