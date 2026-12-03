@@ -16,7 +16,7 @@
 
    【パスワードの入力について】
      コントローラ … Aで決定すると、その欄が「入力中」になる。
-       方向キーとABXYで1字ずつ入り、SELECTで1字削除、STARTで確定する。
+       方向キーとABXYで1字ずつ入り、BACKで1字削除、STARTで確定する。
        Login.js の keyP と同じ作りだが、あちらはJS側に文字列を持ち、
        こちらは欄に直接入れる（フォームでそのまま送るため）。
        ※ PWK の表は Login.js にも同じものがある。片方を直したら両方直す
@@ -67,7 +67,7 @@ const PWK = [
   [3, "Y"],
 ];
 const OKB = 9; // START（入力を終える）
-const NGB = 8; // SELECT（1字削除 / 空なら入力をやめる）
+const NGB = 8; // BACK（1字削除 / 空なら入力をやめる）。VIEW / SELECT / SHARE とも刻印される
 
 let pwm = null; // コントローラで入力中の欄（null = 入力していない）
 
@@ -141,7 +141,7 @@ function fix(el) {
   if (el !== pw && el !== pw2) return false;
 
   pwm = el;
-  NT.notice("↑→↓← と A/B/X/Y で入力 / SELECTで1字削除 / STARTで確定");
+  NT.notice("↑→↓← と A/B/X/Y で入力 / BACKで1字削除 / STARTで確定");
   return true;
 }
 
@@ -164,7 +164,7 @@ function keyPw() {
     fire(el);
   });
 
-  // SELECT … 1字削除。空のときは入力をやめてカーソル移動に戻る
+  // BACK … 1字削除。空のときは入力をやめてカーソル移動に戻る
   if (GP.anyDn(NGB)) {
     if (el.value === "") pwm = null;
     else {
