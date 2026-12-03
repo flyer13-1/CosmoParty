@@ -10,10 +10,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Servlet implementation class MemberCom
+ * Servlet implementation class MemberCon
  */
-@WebServlet("/MemberCom")
-public class MemberCom extends HttpServlet {
+@WebServlet("/MemberCon")
+public class MemberCon extends HttpServlet {
 	private static final long serialVersionUID = 1L;
 
 	/**
