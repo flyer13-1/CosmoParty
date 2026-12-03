@@ -1,5 +1,5 @@
-<%-- 文字コードをUTF-8にする --%> <%@ page contentType="text/html;
-charset=UTF-8" pageEncoding="UTF-8" %>
+<%-- 文字コードをUTF-8にする --%>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <!DOCTYPE html>
 <html lang="ja">
   <head>
@@ -10,7 +10,24 @@ charset=UTF-8" pageEncoding="UTF-8" %>
       rel="stylesheet"
       href="${pageContext.request.contextPath}/css/Title.css"
     />
+    <script
+      defer
+      type="module"
+      src="${pageContext.request.contextPath}/js/Title.js"
+    ></script>
     <title>Cosmo Party</title>
+
+    <!-- 画面操作は Title.js が持つ（gamepadAPI.js / baseMove.js / notice.js は
+         Title.js が import する）
+         ・data-fwd … baseMove.js がカーソルを回す項目（上から順に回る）
+           行き先は a 要素の href。カーソルは中の button に付ける（見た目の
+           大きさがあり、フォーカスの枠がそのまま目印になるため）。
+           JS からの click() は button で止まって a の遷移が起きないので、
+           遷移は Title.js が href を読んで行う
+         ・a 側の tabindex="-1" … Tab で同じ項目に2回止まらないようにする
+           （操作の受け口は button 側に一本化する）
+         ・戻る(B) は Title.js が「ボタンを押してください」に戻すので、
+           data-fwd-back は付けない（タイトルより前のページは無い） -->
   </head>
   <body>
     <div id="message">
@@ -19,24 +36,19 @@ charset=UTF-8" pageEncoding="UTF-8" %>
       <p id="start">ボタンを押してください</p>
     </div>
     <div id="menu">
-      <a href="${pageContext.request.contextPath}/Member">
-        <button id="ゲームスタート">モード選択</button>
+      <a href="${pageContext.request.contextPath}/MemberCon" tabindex="-1">
+        <button id="ゲームスタート" data-fwd>モード選択</button>
       </a>
-      <a href="${pageContext.request.contextPath}/SignUp">
-        <button id="ユーザ登録">ユーザー登録</button>
+      <a href="${pageContext.request.contextPath}/SignUp" tabindex="-1">
+        <button id="ユーザ登録" data-fwd>ユーザー登録</button>
       </a>
-      <button id="スコア">スコア</button>
-      <button id="設定">設定</button>
-      <button id="終了">終了</button>
+      <a href="${pageContext.request.contextPath}/ScoreCon" tabindex="-1">
+        <button id="スコア" data-fwd>スコア</button>
+      </a>
+      <a href="${pageContext.request.contextPath}/SetCon" tabindex="-1">
+        <button id="設定" data-fwd>設定</button>
+      </a>
+      <button id="終了" data-fwd>終了</button>
     </div>
-    <script>
-      // 何かキーを押したら、タイトルを動かしてメニューを表示する
-      document.addEventListener("keydown", function () {
-        document.getElementById("start").style.display = "none";
-        document.getElementById("title").style.transform =
-          "translateX(-200px) rotate(365deg)";
-        document.getElementById("menu").style.display = "block";
-      });
-    </script>
   </body>
 </html>
