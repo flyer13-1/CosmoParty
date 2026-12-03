@@ -57,7 +57,8 @@ public class scoreDAO extends base {
 		return success;
 	}
 
-	protected ArrayList<ScoreJb> find() {
+	// Model の BO から呼ぶので public（protected だと別パッケージから見えない）
+	public ArrayList<ScoreJb> find() {
 		ArrayList<ScoreJb> result =new  ArrayList<ScoreJb>();
 
 		try {

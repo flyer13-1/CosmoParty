@@ -10,7 +10,8 @@ import Model.LvJb;
 
 public class lv extends base{
 
-	protected ArrayList<LvJb> find() {
+	// Model の BO から呼ぶので public（protected だと別パッケージから見えない）
+	public ArrayList<LvJb> find() {
 		ArrayList<LvJb> list = new ArrayList<LvJb>();
 
 		try {

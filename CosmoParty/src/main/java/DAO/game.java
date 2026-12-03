@@ -8,7 +8,8 @@ import java.util.ArrayList;
 import Model.GameJb;
 
 public class game extends base {
-	protected ArrayList<GameJb> find() {
+	// Model の BO から呼ぶので public（protected だと別パッケージから見えない）
+	public ArrayList<GameJb> find() {
 		ArrayList<GameJb> list = new ArrayList<GameJb>();
 
 		try {
