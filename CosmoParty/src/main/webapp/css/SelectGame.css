@@ -1,145 +1,356 @@
 @charset "UTF-8";
- 
-*{
-    margin:0;
-    padding:0;
-    box-sizing:border-box;
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
- 
-body{
-    background:#072c52;
-    min-height:100vh;
-    font-family:"Yu Gothic","Meiryo",sans-serif;
+
+body {
+    background: #072c52;
+    min-height: 100vh;
+    font-family: "Yu Gothic", "Meiryo", sans-serif;
+    overflow-x: hidden;
 }
- 
+
 /* 全体 */
-.container{
-    width:100%;
-    max-width:1600px;
-    margin:0 auto;
-    padding-top:20px;
+.container {
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding-top: 20px;
 }
- 
+
 /* タイトル */
-.titleArea{
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    gap:20px;
-    margin-bottom:30px;
+.titleArea {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 30px;
 }
- 
-.stepCircle{
-    width:55px;
-    height:55px;
- 
-    border-radius:50%;
-    border:2px solid white;
- 
-    color:white;
-    font-size:28px;
-    font-weight:bold;
- 
-    display:flex;
-    justify-content:center;
-    align-items:center;
+
+.stepCircle {
+    width: 55px;
+    height: 55px;
+
+    border-radius: 50%;
+    border: 2px solid white;
+
+    color: white;
+    font-size: 28px;
+    font-weight: bold;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
- 
-.titleArea h1{
-    color:white;
-    font-size:72px;
-    font-weight:bold;
+
+.titleArea h1 {
+    color: white;
+    font-size: 72px;
+    font-weight: bold;
 }
- 
+
 /* 白線 */
-.line{
-    width:85%;
-    height:2px;
-    background:white;
- 
-    margin:0 auto 50px auto;
+.line {
+    width: 85%;
+    height: 2px;
+    background: white;
+
+    margin: 0 auto 50px auto;
 }
- 
+
 /* ゲームボタンエリア */
-.gameArea{
- 
-    width:920px;
- 
-    margin:0 auto;
- 
-    display:grid;
- 
+.gameArea {
+
+    width: 920px;
+
+    margin: 0 auto;
+
+    display: grid;
+
     grid-template-columns:
         repeat(3, 260px);
- 
-    justify-content:center;
- 
-    gap:25px;
+
+    justify-content: center;
+
+    gap: 25px;
 }
- 
+
 /* ゲームボタン */
-.gameBtn{
- 
-    width:260px;
-    height:180px;
- 
-    border:none;
-    border-radius:25px;
- 
-    background:#ececec;
- 
-    cursor:pointer;
- 
-    display:flex;
-    flex-direction:column;
-    justify-content:center;
-    align-items:center;
- 
-    transition:0.2s;
+.gameBtn {
+
+    width: 260px;
+    height: 180px;
+
+    border: none;
+    border-radius: 25px;
+
+    background: #ececec;
+
+    cursor: pointer;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    transition: 0.2s;
 }
- 
-.gameBtn:hover{
-    transform:scale(1.03);
+
+.gameBtn:hover {
+    transform: scale(1.03);
 }
- 
-.selected{
-    border:4px solid #ff7f22;
+
+.selected {
+    border: 4px solid #ff7f22;
 }
- 
-.icon{
-    color:#666;
-    font-size:30px;
- 
-    margin-bottom:20px;
+
+.icon {
+    color: #666;
+    font-size: 30px;
+
+    margin-bottom: 20px;
 }
- 
-.gameName{
-    font-size:24px;
-    font-weight:bold;
+
+.gameName {
+    font-size: 24px;
+    font-weight: bold;
 }
- 
+
 /* 戻るボタン */
-.backBtn{
- 
-    position:fixed;
- 
-    left:40px;
-    bottom:30px;
- 
-    width:110px;
-    height:55px;
- 
-    border:none;
-    border-radius:10px;
- 
-    background:white;
- 
-    font-size:24px;
-    font-weight:bold;
- 
-    cursor:pointer;
+.backBtn {
+
+    position: fixed;
+
+    left: 40px;
+    bottom: 30px;
+
+    width: 110px;
+    height: 55px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: white;
+
+    font-size: 24px;
+    font-weight: bold;
+
+    cursor: pointer;
 }
- 
-.backBtn:hover{
-    background:#e0e0e0;
+
+.backBtn:hover {
+    background: #e0e0e0;
+}
+
+/* ==========================
+   ポップアップ背景
+========================== */
+
+.popupOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 1000;
+
+    justify-content: center;
+    align-items: center;
+}
+
+/* ポップアップ表示時 */
+.popupOverlay.active {
+    display: flex;
+}
+
+/* ==========================
+   ポップアップ本体
+========================== */
+
+.popup {
+    width: 78vw;
+    height: 75vh;
+    min-height: 420px;
+    max-width: 1300px;
+
+    background: #102B43;
+    border: 3px solid white;
+    border-radius: 20px;
+
+    padding: 25px 35px;
+
+    display: flex;
+    flex-direction: column;
+    color: white;
+}
+
+/* タイトル */
+
+.popup h2 {
+    text-align: center;
+    font-size: 36px;
+    margin: 0 0 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #AAAAAA;
+}
+
+/* ==========================
+   説明・映像エリア
+========================== */
+
+.popupContent {
+    flex: 1;
+    min-height: 0;
+
+    display: flex;
+    gap: 25px;
+    padding: 15px 0 25px;
+}
+
+/* プレイ映像エリア */
+
+.movieArea {
+    width: 48%;
+    background: #071D30;
+    border: 2px solid #667D91;
+    border-radius: 12px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.movieArea p {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.movieArea span {
+    font-size: 14px;
+    color: #AAAAAA;
+}
+
+/* 説明エリア */
+
+.descriptionArea {
+    flex: 1;
+    background: #183D5B;
+    border-radius: 12px;
+    padding: 25px;
+    overflow-y: auto;
+}
+
+.descriptionArea h3 {
+    font-size: 26px;
+    margin: 0 0 20px;
+    border-bottom: 2px solid #AAAAAA;
+    padding-bottom: 12px;
+}
+
+.descriptionArea p {
+    font-size: 20px;
+    line-height: 2;
+    white-space: pre-wrap;
+}
+
+/* ==========================
+   下部ボタン
+========================== */
+
+.popupButtons {
+    display: grid;
+    grid-template-columns:
+        1fr 1fr 1fr 1fr 1.6fr;
+    gap: 12px;
+    height: 65px;
+    flex-shrink: 0;
+}
+
+/* ボタン共通 */
+
+.popupBtn {
+    border: none;
+    border-radius: 10px;
+    background: #FFFFFF;
+    color: #102B43;
+
+    font-size: 20px;
+    font-weight: bold;
+
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+/* 選択中のボタン */
+
+.popupBtn.focused {
+    border: 4px solid #FF7F22;
+    transform: scale(1.03);
+}
+
+/* 難易度選択済み */
+
+.difficultyBtn.chosen {
+    background: #FFDFC9;
+}
+
+/* ゲームスタート */
+
+.startBtn {
+    background: #FF7F22;
+    color: white;
+}
+
+/* ゲームスタートが未選択のとき */
+
+.startBtn:disabled {
+    background: #777777;
+    color: #CCCCCC;
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+/* 戻るボタン */
+
+.popupBtn:first-child {
+    background: #E5E5E5;
+}
+
+/* ==========================
+   画面サイズ対応
+========================== */
+
+@media (max-width: 800px) {
+    .popup {
+        width: 94vw;
+        height: 85vh;
+        padding: 15px;
+    }
+
+    .popupContent {
+        flex-direction: column;
+    }
+
+    .movieArea {
+        width: 100%;
+        min-height: 120px;
+    }
+
+    .popupButtons {
+        gap: 5px;
+        grid-template-columns: repeat(5, 1fr);
+    }
+
+    .popupBtn {
+        font-size: 13px;
+    }
+
+    .popup h2 {
+        font-size: 26px;
+    }
 }

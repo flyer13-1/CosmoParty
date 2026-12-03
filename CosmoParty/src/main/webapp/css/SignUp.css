@@ -58,7 +58,7 @@ h1 {
   margin-bottom: 12px;
 }
 
-.form-group > label {
+.form-group>label {
   display: block;
 
   margin-bottom: 5px;
@@ -163,7 +163,7 @@ h1 {
 
 /* 選択時 */
 
-.color-option input[type="radio"]:checked + .color-circle {
+.color-option input[type="radio"]:checked+.color-circle {
   border: 3px solid white;
 
   transform: scale(1.15);
@@ -177,7 +177,7 @@ h1 {
 
 /* 選択時の拡大を維持 */
 
-.color-option input[type="radio"]:checked + .color-circle:hover {
+.color-option input[type="radio"]:checked+.color-circle:hover {
   transform: scale(1.15);
 }
 

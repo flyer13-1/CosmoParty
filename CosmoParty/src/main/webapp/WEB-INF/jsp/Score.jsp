@@ -239,7 +239,7 @@
 
 				</div>
 
-				<button type="button" class="back-button" id="backButton">
+				<button type="button" class="back-button" id="backButton" onclick="history.back()">
 					戻る</button>
 
 			</div>
@@ -587,7 +587,8 @@
 					if (key === "Enter") {
 						event.preventDefault();
 
-						backButton.click();
+						// 前のページに戻る
+						history.back();
 					}
 
 					// 上キー：ゲーム一覧の一番下へ戻る
