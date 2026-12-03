@@ -1,4 +1,3 @@
-
 body {
     background-color: #0d223a;
     color: #ffffff;
@@ -20,7 +19,8 @@ h1 {
     max-width: 900px;
 }
 
-p, label {
+p,
+label {
     display: inline-block;
     width: 200px;
     font-size: 50px;
@@ -59,7 +59,7 @@ input[type="range"] {
     cursor: pointer;
 }
 
-body > button:last-of-type {
+body>button:last-of-type {
     position: absolute;
     bottom: 30px;
     left: 40px;

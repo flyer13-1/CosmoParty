@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +8,7 @@
 
     <link rel="stylesheet" href="連打.css">
 </head>
+
 <body>
 
     <h1>隕石破壊ゲーム</h1>
@@ -155,4 +157,5 @@
     </script>
 
 </body>
+
 </html>

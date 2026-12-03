@@ -1,26 +1,32 @@
 body {
-    
+
     display: flex;
-    justify-content: center; /* 横方向中央 */
-    align-items: center;     /* 縦方向中央 */
+    justify-content: center;
+    /* 横方向中央 */
+    align-items: center;
+    /* 縦方向中央 */
 }
 
 h1 {
     font-size: 100px;
- text-align: center;
+    text-align: center;
 }
-#message { margin-bottom: 20px; 
+
+#message {
+    margin-bottom: 20px;
     text-align: center;
 
 }
+
 #title {
-    transition: transform 0.5s; 
+    transition: transform 0.5s;
 }
+
 #menu {
-    display: none; 
+    display: none;
     position: absolute;
     right: 100px;
-    
+
 }
 
 #menu button {
@@ -29,6 +35,7 @@ h1 {
     margin: 10px 0;
     font-size: 32px;
 }
+
 #start {
     animation: blink 1s infinite;
 }

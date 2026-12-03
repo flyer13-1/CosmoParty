@@ -29,7 +29,7 @@ public class SetCon extends HttpServlet {
 	 */
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 		//タイトル画面
-		String forwardPath = "WEB-INF/jsp/Title.jsp";
+		String forwardPath = "WEB-INF/jsp/Set.jsp";
 		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
 		dispatcher.forward(request, response);
 	}
