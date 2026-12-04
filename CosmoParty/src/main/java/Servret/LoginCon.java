@@ -18,7 +18,7 @@ import Model.PlayerJb;
  *
  * GET  /LoginCon
  *   名前の一覧。例: ["HIKARI","KAEDE","SORA"]
- *   読めなかったときは [] を返す（画面側は仮の名前で続ける）
+ *   読めなかったときは [] を返す（画面側はゲストだけで続ける）
  *
  * POST /LoginCon   name=プレイヤー名 & password=パスワード
  *   成功 {"ok":true,"name":"SORA","color":1}
@@ -75,7 +75,8 @@ public class LoginCon extends HttpServlet {
 		ArrayList<String> names = bo.names();
 
 		if (names == null) {
-			// 読めなかった。画面側は空の一覧を受け取って仮の名前で続ける
+			// 読めなかった。画面側は空の一覧を受け取り、ゲストだけで続ける
+			// （登録が0件のときと区別が付かないことは、画面側のコメントにも書いてある）
 			names = new ArrayList<String>();
 		}
 
