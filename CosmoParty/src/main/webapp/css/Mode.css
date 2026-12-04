@@ -278,9 +278,27 @@ h1 {
 
 /* カーソル（baseMove.js が動かすフォーカス） */
 .mode-card:focus,
+.difficulty-button:focus,
 .footer-button:focus {
     outline: 4px solid #ffd166;
     outline-offset: 3px;
+}
+
+/* サーブレットが入れた文の枠。baseMove.js が通知に流して空にするので、
+   空のときに場所を取らないようにしておく */
+.srv-msg {
+    margin: 0;
+    text-align: center;
+    font-size: 15px;
+    color: #ffd166;
+    white-space: pre-line;
+}
+
+/* 難易度が読み込めなかったとき */
+.difficulty-none {
+    margin: 0;
+    font-size: 15px;
+    color: #ffd166;
 }
 
 /* 操作ガイド。暗くならないので、どこにカーソルがあっても読める */
