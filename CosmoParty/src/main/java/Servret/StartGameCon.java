@@ -43,32 +43,36 @@ public class StartGameCon extends HttpServlet {
         session.setAttribute("selectedGame", game);
 
         // ゲームごとの遷移先
+        // ※ 実在するサーブレット（@WebServlet の値）に合わせてある。
+        //   画面があるのは /GMindCon（Mind.jsp）と /GTapCon（GTap.jsp）の2本で、
+        //   残り4本はまだ「Served at: …」を返すひな形。
+        //   /RandCon はモード選択の「ランダム」用なので、ここには出てこない。
         String destination;
 
         switch (game) {
 
-            case "Mind":
+            case "Mind": // 心理戦
                 destination = "/GMindCon";
                 break;
 
-            case "RapidTap":
-                destination = "/RapidTapCon";
+            case "RapidTap": // 連打
+                destination = "/GTapCon";
                 break;
 
-            case "Obstacle":
-                destination = "/ObstacleCon";
+            case "Obstacle": // 障害物避け
+                destination = "/GEscapeCon";
                 break;
 
-            case "ChickenRace":
-                destination = "/ChickenRaceCon";
+            case "ChickenRace": // チキンレース
+                destination = "/GChikinCon";
                 break;
 
-            case "QuickDraw":
-                destination = "/QuickDrawCon";
+            case "QuickDraw": // 早打ち勝負
+                destination = "/GFastCon";
                 break;
 
-            case "ChoiceGame":
-                destination = "/ChoiceGameCon";
+            case "ChoiceGame": // 二者択一
+                destination = "/GLuckCon";
                 break;
 
             default:

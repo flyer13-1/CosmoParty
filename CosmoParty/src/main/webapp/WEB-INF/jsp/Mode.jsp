@@ -27,7 +27,7 @@
                 })
                 document.getElementById("choice").addEventListener("click", function () {
                     document.getElementById("difficulty").style.display = "none";
-                });</script><a href="タイトル.html"><button>戻る</button></a>
+                });</script><a href="${pageContext.request.contextPath}/TitleCon"><button>戻る</button></a>
             <a href="${pageContext.request.contextPath}/SelectGame">
                 <button id="nextBtn">次へ</button>
             </a>
