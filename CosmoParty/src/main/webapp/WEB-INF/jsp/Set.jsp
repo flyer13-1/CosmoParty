@@ -6,8 +6,10 @@
         <head>
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <link rel="stylesheet" href="設定.css">
-            <title>設定</title>+
+            <%-- CSSは contextPath から絶対で指す。
+                 相対のままだと、別のURLから開いたときに外れる --%>
+            <link rel="stylesheet" href="${pageContext.request.contextPath}/css/Set.css">
+            <title>設定</title>
         </head>
 
         <body>

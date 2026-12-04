@@ -9,7 +9,9 @@
             const contextPath = "${pageContext.request.contextPath}";
         </script>
         <link rel="stylesheet" href="${pageContext.request.contextPath}/css/Mind.css">
-        <script type="module" src="${pageContext.request.contextPath}/js/gamepadAPI.js"></script>
+        <%-- gamepadAPI.js は Mind.js が import するので、ここで読む必要はない
+             （モジュールは同じURLなら1回しか動かないため、二重に書いても
+               得は無く、読む順の勘違いのもとになる） --%>
         <script type="module" src="${pageContext.request.contextPath}/js/Mind.js"></script>
     </head>
 
@@ -21,7 +23,11 @@
                 <div id="mask">？？？</div>
             </div>
             <div id="hose"></div>
-            <img src="${pageContext.request.contextPath}/img/character1 .png" id="player">
+            <%-- character1.png は webapp/img に無い（takahashi のローカルにしか
+                 無く、一度もコミットされていない）。届いたら img へ置けば出る。
+                 それまでは alt の文字が代わりに出る --%>
+            <img src="${pageContext.request.contextPath}/img/character1.png"
+                id="player" alt="プレイヤー">
         </div>
 
         <div id="info">

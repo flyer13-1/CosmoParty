@@ -1,3 +1,7 @@
+<%-- 文字コードをUTF-8にする。
+     この1行が無いと JSP のファイルが別の文字コードとして読まれ、
+     日本語がすべて壊れる（href の「連打.css」まで化ける）--%>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <!DOCTYPE html>
 <html lang="ja">
 
@@ -6,7 +10,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>隕石破壊ゲーム</title>
 
-    <link rel="stylesheet" href="連打.css">
+    <%-- CSSとimgは contextPath から絶対で指す。
+         相対のままだと、別のURLから開いたときに外れる --%>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/GTap.css">
 </head>
 
 <body>
@@ -19,7 +25,7 @@
     </div>
 
     <div class="gameArea">
-        <img src="img/隕石.png" id="meteor" alt="隕石">
+        <img src="${pageContext.request.contextPath}/img/隕石.png" id="meteor" alt="隕石">
     </div>
 
     <div class="hp-box">
