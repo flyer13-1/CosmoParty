@@ -21,125 +21,140 @@
 	@SuppressWarnings("unchecked")
 	ArrayList<LvJb> lvs = (ArrayList<LvJb>) request.getAttribute("lvs");
 %>
-    <!DOCTYPE html>
-    <html lang="ja">
 
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!DOCTYPE html>
+<html lang="ja">
 
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/SelectGame.css">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <script>
-            const contextPath = "${pageContext.request.contextPath}";
-        </script>
-        <script defer src="${pageContext.request.contextPath}/js/SelectGame.js"></script>
+<title>ゲーム選択</title>
 
-        <title>ゲーム選択</title>
-    </head>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/css/SelectGame.css?v=2">
+<script defer type="module" src="${pageContext.request.contextPath}/js/SelectGame.js"></script>
+<!-- baseMove.js / gamepadAPI.js / notice.js は SelectGame.js が import する -->
+</head>
 
-    <body>
+<body>
+	<!--
+	  ・ゲームを選ぶ → ポップアップで難易度を選ぶ → /StartGame へ POST
+	    （POST のあとサーバがゲームの画面へリダイレクトする）
+	  ・難易度は level テーブルの中身。data-difficulty は level.id
+	  ・data-fwd      … baseMove.js がカーソルを回す項目（上から順）
+	    data-fwd-back … Bボタンで押す項目
+	  ・まだ作っていないゲームは disabled。baseMove は disabled を飛ばすので、
+	    カーソルも止まらない
+	  ・カーソルの見た目は SelectGame.css の :focus
+	-->
 
-        <div class="container">
+	<div class="container">
 
-            <div class="titleArea">
-                <h1>ゲーム選択</h1>
-            </div>
+		<div class="titleArea">
+			<h1>ゲーム選択</h1>
+		</div>
 
-            <div class="line"></div>
+		<div class="line"></div>
 
-            <div class="gameArea">
+		<div class="gameArea">
 
-                <button class="gameBtn" onclick="openGamePopup('RapidTap')">
-                    <div class="gameName">連打</div>
-                </button>
+			<button type="button" class="gameBtn" data-game="RapidTap" data-fwd>
+				<div class="gameName">連打</div>
+			</button>
 
-                <button class="gameBtn" onclick="openGamePopup('Mind')">
-                    <div class="gameName">心理戦</div>
-                </button>
+			<button type="button" class="gameBtn" data-game="Mind" data-fwd>
+				<div class="gameName">心理戦</div>
+			</button>
 
-                <button class="gameBtn" onclick="openGamePopup('Obstacle')">
-                    <div class="gameName">障害物避け</div>
-                </button>
+			<!-- ここから下はまだ画面が無い（サーブレットが文字列を返すだけ）ので、
+			     押せないようにしてある。作れたら disabled と「準備中」を外す -->
+			<button type="button" class="gameBtn" data-game="Obstacle" disabled>
+				<div class="gameName">障害物避け</div>
+				<div class="soon">準備中</div>
+			</button>
 
-                <button class="gameBtn" onclick="openGamePopup('ChickenRace')">
-                    <div class="gameName">チキンレース</div>
-                </button>
+			<button type="button" class="gameBtn" data-game="ChickenRace" disabled>
+				<div class="gameName">チキンレース</div>
+				<div class="soon">準備中</div>
+			</button>
 
-                <button class="gameBtn" onclick="openGamePopup('QuickDraw')">
-                    <div class="gameName">早打ち勝負</div>
-                </button>
+			<button type="button" class="gameBtn" data-game="QuickDraw" disabled>
+				<div class="gameName">早打ち勝負</div>
+				<div class="soon">準備中</div>
+			</button>
 
-                <button class="gameBtn" onclick="openGamePopup('ChoiceGame')">
-                    <div class="gameName">二者択一</div>
-                </button>
+			<button type="button" class="gameBtn" data-game="ChoiceGame" disabled>
+				<div class="gameName">二者択一</div>
+				<div class="soon">準備中</div>
+			</button>
 
-            </div>
-        </div>
+		</div>
+	</div>
 
-        <a href="${pageContext.request.contextPath}/ModeCon">
-            <button class="backBtn">
-                戻る
-            </button>
-        </a>
+	<a href="${pageContext.request.contextPath}/ModeCon" class="backBtn" data-fwd data-fwd-back>
+		戻る
+	</a>
 
+	<!-- 操作ガイド -->
+	<p class="guide">
+		↑↓ カーソル移動 / A 決定 / B 戻る
+	</p>
 
-        <!-- 背景を暗くするオーバーレイ -->
-        <div id="popupOverlay" class="popupOverlay">
+	<!-- 背景を暗くするオーバーレイ -->
+	<div id="popupOverlay" class="popupOverlay">
 
-            <!-- ポップアップ本体 -->
-            <div class="popup">
+		<!-- ポップアップ本体 -->
+		<div class="popup">
 
-                <h2 id="popupTitle">ゲーム名</h2>
+			<h2 id="popupTitle">ゲーム名</h2>
 
-                <!-- 説明・映像エリア -->
-                <div class="popupContent">
+			<!-- 説明・映像エリア -->
+			<div class="popupContent">
 
-                    <!-- プレイ映像表示予定エリア -->
-                    <div class="movieArea">
-                        <p>プレイ映像</p>
-                        <span>※後から追加</span>
-                    </div>
+				<!-- プレイ映像表示予定エリア -->
+				<div class="movieArea">
+					<p>プレイ映像</p>
+					<span>※後から追加</span>
+				</div>
 
-                    <!-- ゲーム説明 -->
-                    <div class="descriptionArea">
-                        <h3>ゲーム説明</h3>
-                        <p id="gameDescription">
-                            ゲームの説明文がここに表示されます。
-                        </p>
-                    </div>
+				<!-- ゲーム説明 -->
+				<div class="descriptionArea">
+					<h3>ゲーム説明</h3>
+					<p id="gameDescription">
+						ゲームの説明文がここに表示されます。
+					</p>
+				</div>
 
-                </div>
+			</div>
 
-                <!-- 難易度・操作ボタン -->
-                <div class="popupButtons">
+			<!-- 難易度・操作ボタン -->
+			<div class="popupButtons">
 
-                    <button id="popupBack" class="popupBtn">
-                        戻る
-                    </button>
+				<button type="button" id="popupBack" class="popupBtn" data-fwd>
+					戻る
+				</button>
 
-                    <!-- 難易度は level テーブルの行ぶん。data-difficulty は level.id
-                         （SelectGame.js がそのまま /StartGame へ送る） -->
+				<!-- 難易度は level テーブルの行ぶん。data-difficulty は level.id
+				     （SelectGame.js がそのまま /StartGame へ送る） -->
 <%
-	boolean first = true;
 	for (LvJb l : lvs) {
 %>
-                    <button class="popupBtn difficultyBtn<%=first ? " focused" : ""%>"
-                        data-difficulty="<%=l.getId()%>"><%=esc(l.getName())%></button>
+				<button type="button" class="popupBtn difficultyBtn"
+					data-difficulty="<%=l.getId()%>" data-fwd><%=esc(l.getName())%></button>
 <%
-		first = false;
 	}
 %>
 
-                    <button id="gameStart" class="popupBtn startBtn">
-                        ゲームスタート！
-                    </button>
+				<!-- 難易度を選ぶまで押せない（選んだら SelectGame.js が外す） -->
+				<button type="button" id="gameStart" class="popupBtn startBtn" disabled data-fwd>
+					ゲームスタート！
+				</button>
 
-                </div>
+			</div>
 
-            </div>
-        </div>
+		</div>
+	</div>
 
-    </body>
+</body>
 
-    </html>
+</html>

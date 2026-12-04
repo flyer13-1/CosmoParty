@@ -354,3 +354,65 @@ body {
         font-size: 26px;
     }
 }
+/* ==========================================================
+   ■ ここから下は SelectGame.js を baseMove に乗せたときに足したぶん
+   ・カーソルは baseMove.js が動かすブラウザのフォーカスそのもの。
+     見た目はここの :focus に書く（:focus-visible は使わない。
+     コントローラからの focus() は :focus-visible に当たらないため）
+   ・.focused は前のjsが付けていた class。CSSは残してあるので、
+     どちらでも同じ見た目になる
+   ========================================================== */
+
+/* カーソル（baseMove.js が動かすフォーカス） */
+.gameBtn:focus,
+.backBtn:focus {
+    outline: 4px solid #FF7F22;
+    outline-offset: 3px;
+}
+
+.popupBtn:focus {
+    outline: none; /* 既定の枠は消して、.focused と同じ見た目にそろえる */
+    border: 4px solid #FF7F22;
+    transform: scale(1.03);
+}
+
+/* まだ作っていないゲーム（JSPで disabled にしてある） */
+.gameBtn:disabled {
+    background: #9a9a9a;
+    color: #4a4a4a;
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.gameBtn:disabled:hover {
+    transform: none;
+}
+
+.soon {
+    margin-top: 6px;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+/* 戻るは button から aタグに変えたので、中身を中央にそろえる */
+.backBtn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    color: #102B43;
+    text-decoration: none;
+}
+
+/* 操作ガイド */
+.guide {
+    position: fixed;
+    left: 170px;
+    bottom: 40px;
+
+    margin: 0;
+
+    font-size: 15px;
+    line-height: 1.6;
+    color: #d0dce5;
+}
