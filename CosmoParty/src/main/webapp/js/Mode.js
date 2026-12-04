@@ -72,11 +72,12 @@ let lvid = ""; // 今選ばれている難易度のID（level.id。選べない�
 function init() {
   const card = document.querySelector(".mode-card." + SEL) || cards[0]; // 1.
   lvid = lv();
-  if (card) toMode(card);
 
   GP.onCut(cut); // 2.
 
-  BM.set(); // 3.
+  // 3. toMode() の中で集め直すので、カードがあるときはそれに任せる
+  if (card) toMode(card);
+  else BM.set();
 }
 
 /* ==========================================================
