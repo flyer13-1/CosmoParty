@@ -1,6 +1,7 @@
 package Servret;
 
 import java.io.IOException;
+import java.util.ArrayList;
 
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletException;
@@ -9,27 +10,34 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import Model.LvJb;
+import Model.scoreBO;
+
 /**
- * Servlet implementation class ListCon
+ * ゲーム選択画面。
+ *
+ * 難易度（level テーブル）の一覧を渡して画面を出す。難易度はゲームごとに
+ * 選ぶので、ここでは決めない（選んだ結果は /StartGame へ行く）。
+ *
+ * ※ 難易度は level.id で持つ（モード選択・抽選と同じ形）。
+ *   画面に EASY / NORMAL / HARD をベタ書きしていたのをやめ、DBから描く。
  */
 @WebServlet("/SelectGame")
 public class SelectGame extends HttpServlet {
 	private static final long serialVersionUID = 1L;
-       
-    /**
-     * @see HttpServlet#HttpServlet()
-     */
-    public SelectGame() {
-        super();
-        // TODO Auto-generated constructor stub
-    }
 
-	/**
-	 * @see HttpServlet#doGet(HttpServletRequest request, HttpServletResponse response)
-	 */
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+	@Override
+	protected void doGet(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
-		// TODO Auto-generated method stub
+
+		ArrayList<LvJb> lvs = new scoreBO().lvs();
+
+		if (lvs == null) {
+			// BO は失敗を null で返す。JSPに null を渡さないよう空リストに直す
+			lvs = new ArrayList<LvJb>();
+		}
+
+		request.setAttribute("lvs", lvs);
 
 		//ゲームセレクト画面
 		String forwardPath = "WEB-INF/jsp/SelectGame.jsp";
@@ -37,11 +45,9 @@ public class SelectGame extends HttpServlet {
 		dispatcher.forward(request, response);
 	}
 
-	/**
-	 * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
-	 */
-	protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-		// TODO Auto-generated method stub
+	@Override
+	protected void doPost(HttpServletRequest request, HttpServletResponse response)
+			throws ServletException, IOException {
 		doGet(request, response);
 	}
 

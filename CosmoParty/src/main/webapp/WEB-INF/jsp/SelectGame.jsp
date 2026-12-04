@@ -1,4 +1,26 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ page import="java.util.ArrayList" %>
+<%@ page import="Model.LvJb" %>
+
+<%!
+	// DBから来た文字をそのままHTMLに書かないための置き換え
+	// （JSTLを入れていないので、Score.jsp と同じものをここでも持つ）
+	private static String esc(String s) {
+		if (s == null) {
+			return "";
+		}
+		return s.replace("&", "&amp;")
+		        .replace("<", "&lt;")
+		        .replace(">", "&gt;")
+		        .replace("\"", "&quot;");
+	}
+%>
+
+<%
+	// SelectGame が入れたもの。null は来ない（サーブレット側で空リストに直している）
+	@SuppressWarnings("unchecked")
+	ArrayList<LvJb> lvs = (ArrayList<LvJb>) request.getAttribute("lvs");
+%>
     <!DOCTYPE html>
     <html lang="ja">
 
@@ -96,17 +118,18 @@
                         戻る
                     </button>
 
-                    <button class="popupBtn difficultyBtn focused" data-difficulty="EASY">
-                        EASY
-                    </button>
-
-                    <button class="popupBtn difficultyBtn" data-difficulty="NORMAL">
-                        NORMAL
-                    </button>
-
-                    <button class="popupBtn difficultyBtn" data-difficulty="HARD">
-                        HARD
-                    </button>
+                    <!-- 難易度は level テーブルの行ぶん。data-difficulty は level.id
+                         （SelectGame.js がそのまま /StartGame へ送る） -->
+<%
+	boolean first = true;
+	for (LvJb l : lvs) {
+%>
+                    <button class="popupBtn difficultyBtn<%=first ? " focused" : ""%>"
+                        data-difficulty="<%=l.getId()%>"><%=esc(l.getName())%></button>
+<%
+		first = false;
+	}
+%>
 
                     <button id="gameStart" class="popupBtn startBtn">
                         ゲームスタート！

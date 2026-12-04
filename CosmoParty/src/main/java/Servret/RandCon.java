@@ -1,7 +1,6 @@
 package Servret;
 
 import java.io.IOException;
-import java.util.ArrayList;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -24,14 +23,13 @@ import Model.scoreBO;
  *   （URLを直接いじられても、知らない値は入らない）
  * ・lv が無くても、セッションに入っていれば続き（2ゲーム目以降）として扱う
  * ・どちらも無ければ難易度が決まっていないので、モード選択へ戻す
+ *
+ * ※ セッションに入れる名前は Ses にまとめてある。難易度は level.id で持つ
+ *   （選択モードの StartGameCon も同じ形で入れる）
  */
 @WebServlet("/RandCon")
 public class RandCon extends HttpServlet {
 	private static final long serialVersionUID = 1L;
-
-	/** セッションに入れるときの名前。あとの画面とスコア保存で読む */
-	public static final String S_LVID = "lvId"; // level.id（score.level_id に入れる値）
-	public static final String S_LVNM = "lvName"; // level.name（画面に出す用）
 
 	@Override
 	protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -39,54 +37,23 @@ public class RandCon extends HttpServlet {
 
 		HttpSession session = request.getSession();
 
-		LvJb lv = findLv(request.getParameter("lv"));
+		LvJb lv = new scoreBO().findLv(request.getParameter("lv"));
 
 		if (lv != null) {
 			// モード選択から来たとき（ランダムの1ゲーム目）
-			session.setAttribute(S_LVID, Integer.valueOf(lv.getId()));
-			session.setAttribute(S_LVNM, lv.getName());
+			session.setAttribute(Ses.LVID, Integer.valueOf(lv.getId()));
+			session.setAttribute(Ses.LVNM, lv.getName());
 
-		} else if (session.getAttribute(S_LVID) == null) {
+		} else if (session.getAttribute(Ses.LVID) == null) {
 			// 難易度が決まっていない（直接開かれた / セッションが切れた）
 			response.sendRedirect(request.getContextPath() + "/ModeCon");
 			return;
 		}
 
 		// 画面に出す用。セッションの値をそのまま使う（1ゲーム目も続きも同じ）
-		request.setAttribute("lvName", session.getAttribute(S_LVNM));
+		request.setAttribute("lvName", session.getAttribute(Ses.LVNM));
 
 		request.getRequestDispatcher("/WEB-INF/jsp/Rand.jsp").forward(request, response);
-	}
-
-	/**
-	 * 送られてきた難易度の id が DB にあるか調べて、その1件を返す。
-	 * 数字でない・DBに無い・読めない場合は null。
-	 */
-	private LvJb findLv(String id) {
-		if (id == null || id.isEmpty()) {
-			return null;
-		}
-
-		int n;
-		try {
-			n = Integer.parseInt(id);
-		} catch (NumberFormatException e) {
-			return null;
-		}
-
-		// 難易度の一覧は scoreBO.lvs() を使い回す（中身は DAO.lv.find()）。
-		// 同じ SELECT を2か所に持たないため
-		ArrayList<LvJb> lvs = new scoreBO().lvs();
-		if (lvs == null) {
-			return null;
-		}
-
-		for (LvJb l : lvs) {
-			if (l.getId() == n) {
-				return l;
-			}
-		}
-		return null;
 	}
 
 }

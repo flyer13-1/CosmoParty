@@ -39,6 +39,41 @@ public class scoreBO {
 	}
 
 	/**
+	 * 画面から来た難易度の id を突き合わせて、その1件を返す。
+	 * 数字でない・DBに無い・読めないときは null。
+	 *
+	 * 画面の値をそのままセッションに入れないために通す（URLやHTMLを
+	 * 書き換えられても、DBに無い難易度は通らない）。
+	 * モード選択（ランダム）とゲーム選択の両方から呼ぶので、ここに置く。
+	 *
+	 * @param id level.id を文字列で（リクエストパラメータのまま渡してよい）
+	 */
+	public LvJb findLv(String id) {
+		if (id == null || id.isEmpty()) {
+			return null;
+		}
+
+		int n;
+		try {
+			n = Integer.parseInt(id.trim());
+		} catch (NumberFormatException e) {
+			return null;
+		}
+
+		ArrayList<LvJb> list = lvs();
+		if (list == null) {
+			return null;
+		}
+
+		for (LvJb l : list) {
+			if (l.getId() == n) {
+				return l;
+			}
+		}
+		return null;
+	}
+
+	/**
 	 * ランキング全件を「ゲーム×難易度」ごとに分けて返す。
 	 * キーは "ゲームID-難易度ID"（例: "1-2"）。
 	 *
