@@ -1,169 +1,145 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="java.util.ArrayList"%>
+<%@ page import="Model.LvJb"%>
 
-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%!
+	// DBから来た文字をそのままHTMLに書かないための置き換え
+	// （JSTLを入れていないので、Score.jsp と同じものをここでも持つ）
+	private static String esc(String s) {
+		if (s == null) {
+			return "";
+		}
+		return s.replace("&", "&amp;")
+		        .replace("<", "&lt;")
+		        .replace(">", "&gt;")
+		        .replace("\"", "&quot;");
+	}
+%>
+
+<%
+	// ModeCon が入れたもの。null は来ない（サーブレット側で空リストに直している）
+	@SuppressWarnings("unchecked")
+	ArrayList<LvJb> lvs = (ArrayList<LvJb>) request.getAttribute("lvs");
+
+	// 前に選んだもの（初回は null）
+	Object modeSel = request.getAttribute("modeSel");
+	Object lvSel = request.getAttribute("lvSel");
+
+	boolean isRand = "random".equals(modeSel);
+%>
+
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet"
-      href="${pageContext.request.contextPath}/css/Mode.css?v=2">
-    <title>ゲームモード選択</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>ゲームモード選択</title>
+
+<link rel="stylesheet" href="${pageContext.request.contextPath}/css/Mode.css?v=3">
+<script defer type="module" src="${pageContext.request.contextPath}/js/Mode.js"></script>
+<!-- baseMove.js / gamepadAPI.js / notice.js は Mode.js が import する -->
 </head>
+
 <body>
+	<!--
+	  ・選択/ランダムの切り替え、難易度の選び直し、送信前の確認は Mode.js
+	    （この画面に script を直接書かない。ほかの画面と同じ形にするため）
+	  ・難易度は level テーブルの中身。増減しても、このJSPは直さなくてよい
+	  ・data-fwd      … baseMove.js がカーソルを回す項目（上から順）
+	    data-fwd-back … Bボタンで押す項目
+	    data-fwd-msg  … サーブレットが入れた文の枠。baseMove.js が通知に流して空にする
+	-->
+	<main class="mode-container">
 
-<main class="mode-container">
+		<h1>ゲームモード選択</h1>
 
-    <h1>ゲームモード選択</h1>
+		<p class="srv-msg" data-fwd-msg>${modeError}</p>
 
-    <!-- POSTでModeConへ送信 -->
-    <form action="${pageContext.request.contextPath}/ModeCon"
-          method="post"
-          id="modeForm">
+		<!-- POSTでModeConへ送信。振り分けは ModeCon.doPost -->
+		<form action="${pageContext.request.contextPath}/ModeCon" method="post" id="modeForm">
 
-        <input type="hidden" name="mode" id="modeValue" value="choice">
-        <input type="hidden" name="difficulty" id="difficultyValue" value="easy">
+			<input type="hidden" name="mode" id="modeValue" value="<%=isRand ? "random" : "choice"%>">
+			<input type="hidden" name="difficulty" id="difficultyValue" value="">
 
-        <section class="mode-area">
+			<section class="mode-area">
 
-            <!-- 個々で遊ぶ -->
-            <button type="button"
-                    class="mode-card selected"
-                    id="choiceButton">
+				<!-- 個々で遊ぶ -->
+				<button type="button" class="mode-card<%=isRand ? "" : " selected"%>" id="choiceButton"
+					data-mode="choice" data-fwd>
 
-                <span class="mode-icon choice-icon">☰</span>
-                <span class="mode-name">選択</span>
-                <span class="mode-description">個々で遊ぶ</span>
+					<span class="mode-icon choice-icon">☰</span>
+					<span class="mode-name">選択</span>
+					<span class="mode-description">個々で遊ぶ</span>
 
-            </button>
+				</button>
 
-            <!-- ランダム -->
-            <button type="button"
-                    class="mode-card"
-                    id="randomButton">
+				<!-- ランダム -->
+				<button type="button" class="mode-card<%=isRand ? " selected" : ""%>" id="randomButton"
+					data-mode="random" data-fwd>
 
-                <span class="mode-icon random-icon">？</span>
-                <span class="mode-name">ランダム</span>
-                <span class="mode-description">通しで計5ゲーム</span>
+					<span class="mode-icon random-icon">？</span>
+					<span class="mode-name">ランダム</span>
+					<span class="mode-description">通しで計5ゲーム</span>
 
-            </button>
+				</button>
 
-        </section>
+			</section>
 
-        <!-- ランダム選択時だけ表示 -->
-        <section id="difficultyArea" class="difficulty-area hidden">
+			<!-- ランダム選択時だけ表示。中身は level テーブルの行ぶん -->
+			<section id="difficultyArea" class="difficulty-area<%=isRand ? "" : " hidden"%>">
 
-            <p class="difficulty-title">難易度（5ゲーム共通）</p>
+				<p class="difficulty-title">難易度（5ゲーム共通）</p>
 
-            <div class="difficulty-buttons">
+				<div class="difficulty-buttons">
+<%
+	if (lvs.isEmpty()) {
+%>
+					<p class="difficulty-none">難易度を読み込めませんでした。</p>
+<%
+	} else {
+		// 前に選んだものが無ければ先頭を選んだ状態にする
+		boolean first = true;
+		for (LvJb l : lvs) {
+			boolean on = (lvSel == null)
+					? first
+					: String.valueOf(lvSel).equals(String.valueOf(l.getId()));
+%>
+					<button type="button" class="difficulty-button<%=on ? " selected" : ""%>"
+						data-lv="<%=l.getId()%>" data-fwd><%=esc(l.getName())%></button>
+<%
+			first = false;
+		}
+	}
+%>
+				</div>
 
-                <button type="button"
-                        class="difficulty-button selected"
-                        data-value="easy">
-                    easy
-                </button>
+			</section>
 
-                <button type="button"
-                        class="difficulty-button"
-                        data-value="normal">
-                    normal
-                </button>
+			<!-- 画面下部 -->
+			<div class="footer-buttons">
 
-                <button type="button"
-                        class="difficulty-button"
-                        data-value="hard">
-                    hard
-                </button>
+				<a href="${pageContext.request.contextPath}/MemberCon" class="footer-button back-button"
+					data-fwd data-fwd-back>
+					戻る
+				</a>
 
-            </div>
+				<button type="submit" class="footer-button next-button" data-fwd>
+					次へ
+				</button>
 
-        </section>
+			</div>
 
-        <!-- 画面下部 -->
-        <div class="footer-buttons">
+		</form>
 
-            <a href="${pageContext.request.contextPath}/MemberCon"
-               class="footer-button back-button">
-                戻る
-            </a>
+		<!-- 操作ガイド -->
+		<p class="guide">
+			↑↓ カーソル移動 / A 決定 / B 戻る<br>
+			ランダムは難易度も選ぶ
+		</p>
 
-            <button type="submit" class="footer-button next-button">
-                次へ
-            </button>
-
-        </div>
-
-    </form>
-
-</main>
-
-<script>
-    const choiceButton = document.getElementById("choiceButton");
-    const randomButton = document.getElementById("randomButton");
-
-    const difficultyArea = document.getElementById("difficultyArea");
-
-    const modeValue = document.getElementById("modeValue");
-    const difficultyValue = document.getElementById("difficultyValue");
-
-    const difficultyButtons =
-        document.querySelectorAll(".difficulty-button");
-
-    // 個々で遊ぶを選択
-    choiceButton.addEventListener("click", function () {
-
-        choiceButton.classList.add("selected");
-        randomButton.classList.remove("selected");
-
-        // 難易度を非表示
-        difficultyArea.classList.add("hidden");
-
-        // モードを保存
-        modeValue.value = "choice";
-
-    });
-
-    // ランダムを選択
-    randomButton.addEventListener("click", function () {
-
-        randomButton.classList.add("selected");
-        choiceButton.classList.remove("selected");
-
-        // 難易度を表示
-        difficultyArea.classList.remove("hidden");
-
-        // モードを保存
-        modeValue.value = "random";
-
-    });
-
-    // 難易度を選択
-    difficultyButtons.forEach(button => {
-
-        button.addEventListener("click", function () {
-
-            difficultyButtons.forEach(btn => {
-                btn.classList.remove("selected");
-            });
-
-            this.classList.add("selected");
-
-            // 選択した難易度を保存
-            difficultyValue.value = this.dataset.value;
-
-        });
-
-    });
-
-    // 送信前の確認
-    document.getElementById("modeForm").addEventListener("submit", function(e) {
-
-        if (modeValue.value === "random" && !difficultyValue.value) {
-            e.preventDefault();
-            alert("難易度を選択してください。");
-        }
-
-    });
-</script>
-
+	</main>
 </body>
+
 </html>

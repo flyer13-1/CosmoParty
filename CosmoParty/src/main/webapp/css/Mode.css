@@ -255,3 +255,62 @@ h1 {
     padding: 15px 25px !important;
     font-size: 24px !important;
 }
+
+/* ==========================================================
+   ■ ここから下は Mode.js を入れたときに足したぶん
+   ・カーソルは baseMove.js が動かすブラウザのフォーカスそのもの。
+     見た目はここの :focus に書く（:focus-visible は使わない。
+     コントローラからの focus() は :focus-visible に当たらないため）
+   ・上の「CSS読み込み確認用」が .mode-card の枠を !important で
+     オレンジに固定していて、選択中かどうかが見分けられなくなるので、
+     枠の色だけここで取り戻している（確認用のブロックを消す場合は、
+     この2つも一緒に消してよい）
+   ========================================================== */
+
+/* 選択中が分かるようにする */
+.mode-card {
+    border-color: #cccccc !important;
+}
+
+.mode-card.selected {
+    border-color: #ed8849 !important;
+}
+
+/* カーソル（baseMove.js が動かすフォーカス） */
+.mode-card:focus,
+.difficulty-button:focus,
+.footer-button:focus {
+    outline: 4px solid #ffd166;
+    outline-offset: 3px;
+}
+
+/* サーブレットが入れた文の枠。baseMove.js が通知に流して空にするので、
+   空のときに場所を取らないようにしておく */
+.srv-msg {
+    margin: 0;
+    text-align: center;
+    font-size: 15px;
+    color: #ffd166;
+    white-space: pre-line;
+}
+
+/* 難易度が読み込めなかったとき */
+.difficulty-none {
+    margin: 0;
+    font-size: 15px;
+    color: #ffd166;
+}
+
+/* 操作ガイド。暗くならないので、どこにカーソルがあっても読める */
+.guide {
+    position: absolute;
+    left: 5%;
+    bottom: 90px;
+
+    margin: 0;
+
+    font-size: 14px;
+    line-height: 1.6;
+    color: #d0dce5;
+    text-align: left;
+}
