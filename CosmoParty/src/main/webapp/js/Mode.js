@@ -1,17 +1,16 @@
 /* ==========================================================
    Mode.js  モード選択画面
    ・この画面だけの話を持つ。カーソル移動・決定・戻るは baseMove.js の担当
-   ・元は Mode.jsp に直接書いてあった処理（モードの切り替え・難易度の選び直し・
-     送信前の確認）を、ほかの画面と同じ形にするためここへ移した
-   ・難易度のボタンは level テーブルの行ぶんサーブレットが描いてある。
-     このファイルは「どれが選ばれているか」を持つだけで、サーバには行かない
-   ・振り分け（選択→/SelectGame、ランダム→/RandCon）は ModeCon.doPost。
-     「次へ」はフォームの submit なので、ここでは止めるかどうかだけ見る
+   ・元は Mode.jsp に直接書いてあった処理（モードの切り替え）を、ほかの画面と
+     同じ形にするためここへ移した
+   ・この画面は行き先を選ぶだけ。サーバへ送るものは無いので、カードを選んだら
+     「次へ」のリンク先を入れ替えるだけでよい（遷移はaタグ）
+       選択   → /SelectGame（難易度はゲームを選ぶ画面で決める）
+       ランダム → /RandCon  （難易度は抽選の画面で決める）
 
    【操作の流れ】
-     ↑↓ … 選択 / ランダム / 難易度 / 戻る / 次へ の間をカーソルが回る
-            （選択モードのときは難易度が隠れているので、そこは飛ばす）
-     A  … カーソルが当たっているものを押す
+     ↑↓ … 選択 / ランダム / 戻る / 次へ の間をカーソルが回る
+     A  … カーソルが当たっているものを押す（カードは選ぶ、次へは進む）
      B  … 戻る（人数選択へ。baseMove の data-fwd-back）
      マウスとキーボード（Tab / Enter）でも同じことができる
 
@@ -22,13 +21,10 @@
        誰が何Pかは人数選択の画面で直す
 
    【HTML側の前提】
-     #modeForm                  … ModeCon へ POST するフォーム
-     #modeValue                 … 送るモード（"choice" / "random"）
-     #difficultyValue           … 送る難易度（level.id）
-     .mode-card[data-mode]      … モードのカード（data-fwd）
-     #difficultyArea            … 難易度のまとまり（.hidden で出し隠し）
-     .difficulty-button[data-lv]… 難易度のボタン（data-fwd）
-     .selected                  … 選ばれているものに付ける class
+     .mode-card[data-go] … モードのカード（data-fwd）
+                           data-go は「次へ」で行く先のパス
+     #nextBtn                       … 次へ（aタグ。href を入れ替える）
+     .selected                      … 選ばれているカードに付ける class
    ========================================================== */
 "use strict"; //jsのモード
 import * as GP from "./gamepadAPI.js";
@@ -40,22 +36,14 @@ import * as NT from "./notice.js";
    ========================================================== */
 
 /* ---- DOM要素宣言 ---- */
-const form = document.getElementById("modeForm"); // 送信するフォーム
-const mdVal = document.getElementById("modeValue"); // 送るモード
-const lvVal = document.getElementById("difficultyValue"); // 送る難易度
 const cards = document.querySelectorAll(".mode-card"); // モードのカード
-const lvArea = document.getElementById("difficultyArea"); // 難易度のまとまり
-const lvBtns = document.querySelectorAll(".difficulty-button"); // 難易度のボタン
+const next = document.getElementById("nextBtn"); // 次へ（aタグ）
 
 /* ---- 変数・定数宣言 ---- */
-const CHO = "choice"; // モード: 個々で遊ぶ
-const RND = "random"; // モード: ランダム（5ゲーム通し）
-
 const SEL = "selected"; // 選ばれているものに付ける class
-const HID = "hidden"; // 隠すときに付ける class
 
-let mode = CHO; // 今選ばれているモード
-let lvid = ""; // 今選ばれている難易度のID（level.id。未選択は空文字）
+// コンテキストパス（/CosmoParty）。href から前を取って、行き先を作るのに使う
+const ROOT = next.getAttribute("href").replace(/\/[^/]*$/, "");
 
 /* ==========================================================
    ■ 初期化
@@ -63,16 +51,15 @@ let lvid = ""; // 今選ばれている難易度のID（level.id。未選択は�
 
 /* ----------------------------------------------------------
    init(): 画面を開いたときの準備
-   1. サーブレットが描いた状態（.selected）から、今の選択を読み取る
-      （「次へ」を押してから戻ってきたとき、前に選んだものが付いている）
+   1. JSPが .selected を付けているカードから、今の選択を読み取る
+      （付いていなければ先頭のカード）
    2. コントローラが抜けたときに呼ばれる関数を登録する
-   3. カーソルを集める（隠れている難易度は入らない）
+   3. カーソルを集める
    ※ 呼び出しはファイルの一番最後（下の「起動」）
    ---------------------------------------------------------- */
 function init() {
-  mode = mdVal.value === RND ? RND : CHO; // 1.
-  lvid = pick();
-  draw();
+  const on = document.querySelector(".mode-card." + SEL) || cards[0]; // 1.
+  if (on) pick(on);
 
   GP.onCut(cut); // 2.
 
@@ -80,69 +67,17 @@ function init() {
 }
 
 /* ==========================================================
-   ■ 共通機能
-   ========================================================== */
-
-/* ----------------------------------------------------------
-   pick(): 難易度のボタンのうち .selected が付いているもののID。
-   無ければ先頭のID（ボタンが0件なら空文字）
-   ---------------------------------------------------------- */
-function pick() {
-  for (const b of lvBtns) {
-    if (b.classList.contains(SEL)) return b.dataset.lv;
-  }
-  return lvBtns.length > 0 ? lvBtns[0].dataset.lv : "";
-}
-
-/* ----------------------------------------------------------
-   draw(): 今の選択を画面とフォームに反映する
-   ・モードのカードと難易度のボタンの .selected を付け替える
-   ・ランダムのときだけ難易度を出す
-   ・送る値（hidden）もここで揃える。画面と送る値をずらさないため
-   ---------------------------------------------------------- */
-function draw() {
-  cards.forEach((c) => c.classList.toggle(SEL, c.dataset.mode === mode));
-  lvBtns.forEach((b) => b.classList.toggle(SEL, b.dataset.lv === lvid));
-
-  lvArea.classList.toggle(HID, mode !== RND);
-
-  mdVal.value = mode;
-  lvVal.value = lvid;
-}
-
-/* ----------------------------------------------------------
-   recur(el): カーソルを集め直して、el に戻す
-   ・難易度の出し隠しでカーソルが回る項目が変わるので、そのたびに呼ぶ
-   ・BM.set() はカーソルを先頭に置くので、そのあと el に移す
-     （押したものから動かないようにする。el が隠れていれば先頭のまま）
-   ---------------------------------------------------------- */
-function recur(el) {
-  BM.set();
-  if (el && el.offsetParent !== null) el.focus();
-}
-
-/* ==========================================================
    ■ 選択機能
    ========================================================== */
 
 /* ----------------------------------------------------------
-   toMode(m, el): モードを選ぶ
-   ・ランダムにすると難易度が出てくる（＝カーソルの対象が増える）ので
-     集め直す
+   pick(el): カードを選ぶ
+   ・選ばれているカードに .selected を付け替える
+   ・「次へ」のリンク先を data-go に入れ替える
    ---------------------------------------------------------- */
-function toMode(m, el) {
-  mode = m === RND ? RND : CHO;
-  draw();
-  recur(el);
-}
-
-/* ----------------------------------------------------------
-   toLv(id, el): 難易度を選ぶ
-   ---------------------------------------------------------- */
-function toLv(id, el) {
-  lvid = id;
-  draw();
-  recur(el);
+function pick(el) {
+  cards.forEach((c) => c.classList.toggle(SEL, c === el));
+  next.setAttribute("href", ROOT + "/" + el.dataset.go);
 }
 
 /* ==========================================================
@@ -161,47 +96,14 @@ function cut(p) {
 }
 
 /* ==========================================================
-   ■ 送信機能
-   ========================================================== */
-
-/* ----------------------------------------------------------
-   snd(e): 「次へ」を押したとき
-   ・ランダムなのに難易度が選べていなければ止める
-     （難易度を読み込めなかったときは、選びようがないのでここで止まる）
-   ・止めないときはそのまま ModeCon へ POST される
-   ---------------------------------------------------------- */
-function snd(e) {
-  if (mode !== RND) return;
-
-  if (lvBtns.length === 0) {
-    e.preventDefault();
-    NT.notice("難易度を読み込めませんでした。\n「選択」で遊ぶか、やり直してください。");
-    return;
-  }
-
-  if (lvid === "") {
-    e.preventDefault();
-    NT.notice("難易度を選んでください。");
-  }
-}
-
-/* ==========================================================
    ■ 切り替え機能
    ========================================================== */
 
 /* ---- イベントリスナ ---- */
 // モードのカード（コントローラのAボタンも click になるので、ここに集まる）
 cards.forEach((c) => {
-  c.addEventListener("click", () => toMode(c.dataset.mode, c));
+  c.addEventListener("click", () => pick(c));
 });
-
-// 難易度のボタン
-lvBtns.forEach((b) => {
-  b.addEventListener("click", () => toLv(b.dataset.lv, b));
-});
-
-// 次へ（フォームの submit）
-form.addEventListener("submit", snd);
 
 /* ==========================================================
    ■ 監視ループ機能
