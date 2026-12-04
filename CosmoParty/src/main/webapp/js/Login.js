@@ -33,7 +33,8 @@
        失敗 → {"ok":false,"msg":"名前かパスワードが違います"}
        ※ どちらが違うかはサーバも返さない（総当たりの手がかりになるため）
      ・名前の一覧が取れなかったときは、ゲストだけで進む（仮の名前は出さない）
-     ・色（color）は今は使っていない。使うときは gamepadAPI 側に置き場所が必要
+     ・色（color）は gamepadAPI に預ける（GP.lgin の第4引数）。ゲストと、
+       色が決まっていない人は 0。ゲームの画面は 0 ならP番号ごとの既定色を使う
 
    ※ パスワードは保存しない。送ったらすぐ変数から消す
    ========================================================== */
@@ -212,9 +213,10 @@ function drwL(p) {
 
 /* ----------------------------------------------------------
    auth(nam, pw): サーバに名前とパスワードを送って照合する
-   ・返すのは { ok, name, err } の形にそろえる
+   ・返すのは { ok, name, col, err } の形にそろえる
        ok   … 照合できたか
        name … サーバが返した名前（表示のゆれを避けるため、こちらを使う）
+       col  … players.color（1〜10）。数でなければ 0（色なし）
        err  … 画面に出す1行（ok が false のときだけ中身がある）
    ・通信そのものが失敗した場合も ok:false にして、理由を err に入れる
      （例外を投げないので、呼ぶ側は分岐を1つで済ませられる）
@@ -235,7 +237,11 @@ async function auth(nam, pw) {
 
     const d = await r.json();
     if (d && d.ok === true) {
-      return { ok: true, name: typeof d.name === "string" ? d.name : nam };
+      return {
+        ok: true,
+        name: typeof d.name === "string" ? d.name : nam,
+        col: Number.isInteger(d.color) ? d.color : 0,
+      };
     }
     // サーバが理由をくれていればそれを出す（どちらが違うかは返ってこない）
     return { ok: false, err: (d && d.msg) || "ログインできませんでした" };
@@ -342,7 +348,7 @@ function send(p, s) {
     if (lgSt[p] !== s) return; // もう別の列になっている（やり直し・人数変更）
 
     if (r.ok) {
-      GP.lgin(p, r.name, TOK); // 結果だけ gamepadAPI に預ける
+      GP.lgin(p, r.name, TOK, r.col); // 結果だけ gamepadAPI に預ける
       s.nam = r.name; // サーバが返した名前に合わせる
       s.err = "";
       s.st = "done";

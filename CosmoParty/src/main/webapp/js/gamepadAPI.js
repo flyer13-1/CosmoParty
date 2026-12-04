@@ -7,8 +7,10 @@
      （1フレームに2回呼ぶと、押した瞬間の判定が消えるので注意）
    ・ページが変わると JS の変数は消えるので、Pごとの状態と選択人数は
      sessionStorage に保存し、読み込み時に復元する。
-   ・パスワードは保存しない。ログイン後に持つのは name と tok だけ。
+   ・パスワードは保存しない。ログイン後に持つのは name と tok と色だけ。
      tok が null の人は guest 扱い。（仮）
+     tok は今のところ「ゲストではない」という印の文字列。トークンを
+     発行するようになったら、その値がそのまま入る（Login.js 側で差し替え）
    ・p は 0始まり（0 = 1P, 1 = 2P, 2 = 3P, 3 = 4P）。
    ・Gamepad API は secure context 限定。localhost 以外を http で開くと
      navigator.getGamepads ごと無くなり、poll() は黙って空を返す。
@@ -26,6 +28,8 @@ const KEY = "cpty_gp"; // Pごとの記録の sessionStorage キー
 const KEYT = "cpty_tar"; // 選択人数の sessionStorage キー
 const GST = "guest"; // ゲスト名
 const INI = 1; // 選択人数の初期値
+const CMN = 1; // players.color の最小（init.sql は 1〜10）
+const CMX = 10; // players.color の最大。0 は「色が決まっていない」に使う
 
 let pls = []; // Pごとの記録 [{ idx, id, name, tok }]（init で復元）
 let tarPls = INI; // 選択人数（targetPlayers）
@@ -124,19 +128,26 @@ function onErr(fn) {
 
 /* ----------------------------------------------------------
    c_gp(): 空のP状態を作る（未割り当て・ゲスト）
+   ・col は players.color（1〜10）。0 は「色が決まっていない」。
+     init.sql の color は 1〜10 なので、0 とはぶつからない
    ---------------------------------------------------------- */
 function c_gp() {
-  return { idx: null, id: null, name: GST, tok: null };
+  return { idx: null, id: null, name: GST, tok: null, col: 0 };
 }
 
 /* ----------------------------------------------------------
    lord(): sessionStorage から Pごとの記録を復元。
    無い/壊れていれば空の状態を返す
+   ・項目が増える前に保存された記録が残っていることがあるので、
+     空の状態に上書きする形で足りない項目を埋める（col など）。
+     埋めずに返すと、読む側が undefined を受け取ることになる
    ---------------------------------------------------------- */
 function lord() {
   try {
     const d = JSON.parse(sessionStorage.getItem(KEY));
-    if (Array.isArray(d) && d.length === MAX) return d;
+    if (Array.isArray(d) && d.length === MAX) {
+      return d.map((s) => Object.assign(c_gp(), s));
+    }
   } catch (e) {
     /* 壊れていたら下で作り直す */
     err("コントローラー情報が読めませんでした。");
@@ -474,31 +485,36 @@ function setTar(n) {
    ========================================================== */
 
 /* ----------------------------------------------------------
-   lgin(p, name, tok): ログイン成功後に、サーバから返った
-   name と tok をPに紐づけて保存する
+   lgin(p, name, tok, col): ログイン成功後に、サーバから返った
+   name と tok と色をPに紐づけて保存する
+   ・col は省略できる（省略＝0＝色が決まっていない）。
+     ゲームの画面は、0 のときはP番号ごとの既定色を使えばよい
+   ・1〜10 の整数でなければ 0 にする（players.color の範囲）
    ---------------------------------------------------------- */
-function lgin(p, name, tok) {
+function lgin(p, name, tok, col) {
   pls[p].name = name;
   pls[p].tok = tok;
+  pls[p].col = Number.isInteger(col) && col >= CMN && col <= CMX ? col : 0;
   save();
 }
 
 /* ----------------------------------------------------------
-   lout(p): Pをゲストに戻す（name=guest, tok=null）
+   lout(p): Pをゲストに戻す（name=guest, tok=null, col=0）
    ---------------------------------------------------------- */
 function lout(p) {
   pls[p].name = GST;
   pls[p].tok = null;
+  pls[p].col = 0;
   save();
 }
 
 /* ----------------------------------------------------------
-   pl(p): Pのログイン情報のコピーを返す { name, tok, guest }
+   pl(p): Pのログイン情報のコピーを返す { name, tok, col, guest }
    ※ 元の配列を直接触らせないよう、コピーで返す。
    ---------------------------------------------------------- */
 function pl(p) {
   const s = pls[p];
-  return { name: s.name, tok: s.tok, guest: s.tok === null };
+  return { name: s.name, tok: s.tok, col: s.col, guest: s.tok === null };
 }
 
 /* ==========================================================
