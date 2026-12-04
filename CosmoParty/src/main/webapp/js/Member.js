@@ -364,13 +364,16 @@ fix.addEventListener("click", async () => {
   toLgin();
 });
 
-// 次へ: 全員のログインが終わっていれば次の画面へ
+// 次へ: 全員のログインが終わっていればモード選択へ
+// ・通知を1秒見せてから移る（notice の第3引数は、通知が消えた後に呼ばれる）
+// ・遷移先は相対パス。/CosmoParty/MemberCon から開いているので
+//   /CosmoParty/ModeCon に当たる（Login.js の LGURL と同じ考え方）
+// ・参加人数とログイン結果は gamepadAPI が sessionStorage に入れているので、
+//   ページが変わっても残る。ここで持ち出す必要はない
 nxt.addEventListener("click", () => {
   if (!LG.fin(GP.getTar())) return; // 念のため（ボタンは無効になっている）
 
-  // TODO: 遷移先が決まったら、通知を見せてから移る形にする
-  //   NT.notice("ゲーム選択へ進みます。", 1000, () => (location.href = "List.html"));
-  NT.notice("全員のログインが終わりました。（遷移先は未定）");
+  NT.notice("モード選択へ進みます。", 1000, () => (location.href = "ModeCon"));
 });
 
 /* ==========================================================
