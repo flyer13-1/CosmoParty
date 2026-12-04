@@ -17,8 +17,10 @@ public class lv extends base{
 		try {
 			connect();
 
+			// 画面に並べる順を決めるので ORDER BY を書く（easy → normal → hard）。
+			// モード選択とゲーム選択の難易度ボタンもこの順で描く
 			final String sql = """
-					SELECT * FROM level
+					SELECT * FROM level ORDER BY id
 					""";
 
 			PreparedStatement ps = con.prepareStatement(sql);

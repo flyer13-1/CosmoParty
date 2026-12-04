@@ -15,8 +15,10 @@ public class game extends base {
 		try {
 			connect();
 
+			// 画面に並べる順を決めるので ORDER BY を書く。
+			// 省略すると順番がDB任せになり、1が下・6が上のように逆さになることがある
 			final String sql = """
-					SELECT * FROM game
+					SELECT * FROM game ORDER BY id
 					""";
 
 			PreparedStatement ps = con.prepareStatement(sql);
