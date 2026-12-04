@@ -316,7 +316,10 @@ from.addEventListener("submit", (e) => {
   pw.value = up(pw.value);
   pw2.value = up(pw2.value);
 
-  fetch();
+  // ここから先は何もしない。フォームの action（JSP側は contextPath + /SignUp）へ
+  // そのまま送られ、登録は SignUpCon → SignUpBO → SignUpDAO が行う。
+  // 結果（registerSuccess / registerError）はサーブレットが data-fwd-msg の
+  // 枠に入れて返すので、baseMove.js が通知に流す
 });
 
 /* ==========================================================

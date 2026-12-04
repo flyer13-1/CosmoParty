@@ -316,7 +316,7 @@ from.addEventListener("submit", (e) => {
   pw.value = up(pw.value);
   pw2.value = up(pw2.value);
 
-  fetch();
+  // ここから先は何もしない。フォームの action（contextPath + /SignUp）へ
 });
 
 /* ==========================================================
