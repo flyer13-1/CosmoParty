@@ -42,6 +42,13 @@
 
     <script>
 
+        // リザルトの入口。どのゲームも終わったらここへ順位を POST する
+        // （rank1 が1位のプレイヤー番号。連打は今1人用なので 1P だけ）
+        const RSURL = "${pageContext.request.contextPath}/ResultCon";
+
+        // 終了メッセージを読む時間（ミリ秒）。経ったらリザルトへ
+        const END_WAIT = 2500;
+
         let maxHp = Math.floor(Math.random() * 150) + 1;
         let hp = maxHp;
 
@@ -87,6 +94,30 @@
             meteor.style.transform = "scale(1)";
 
             updateHP();
+        }
+
+        // リザルト画面へ順位を送って移動する
+        // ・aタグでは行けないので、ここだけ form を作って POST する
+        //   （受け取るのは ResultCon。心理戦も同じ所へ送っている）
+        // ・連打は1人用なので「1位 = 1P」だけを送る。
+        //   何人かで競う形にしたら、順位の順に rank2, rank3… を足す
+        function toResult() {
+
+            const form = document.createElement("form");
+
+            form.method = "POST";
+            form.action = RSURL;
+
+            const input = document.createElement("input");
+
+            input.type = "hidden";
+            input.name = "rank1";
+            input.value = "1";
+
+            form.appendChild(input);
+
+            document.body.appendChild(form);
+            form.submit();
         }
 
         function destroyMeteor() {
@@ -153,6 +184,9 @@
 
                 message.textContent =
                     `ゲーム終了！ ${score}個破壊しました！`;
+
+                // 結果を読む間を置いてから、リザルト画面へ
+                setTimeout(toResult, END_WAIT);
 
             }
 

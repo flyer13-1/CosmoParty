@@ -111,7 +111,8 @@ function sendRanking(rankings) {
     const form = document.createElement("form");
 
     form.method = "POST";
-    form.action = contextPath + "/GMindCon";
+    // リザルトの入口は ResultCon 1本（連打など他のゲームも同じ所へ送る）
+    form.action = contextPath + "/ResultCon";
 
     rankings.forEach((playerNumber, index) => {
         const input = document.createElement("input");

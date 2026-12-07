@@ -1,8 +1,6 @@
 package Servret;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
 
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletException;
@@ -39,30 +37,7 @@ public class GMindCon extends HttpServlet {
 		dispatcher.forward(request, response);
 	}
 
-    @Override
-    protected void doPost(HttpServletRequest request,
-                         HttpServletResponse response)
-            throws ServletException, IOException {
-
-        request.setCharacterEncoding("UTF-8");
-
-        // 順位を受け取る
-        List<Integer> rankings = new ArrayList<>();
-
-        for (int i = 1; i <= 4; i++) {
-            String value = request.getParameter("rank" + i);
-
-            if (value != null) {
-                rankings.add(Integer.parseInt(value));
-            }
-        }
-
-        // リクエストスコープに順位を保存
-        request.setAttribute("rankings", rankings);
-
-        // リザルト画面へ転送
-        request.getRequestDispatcher("WEB-INF/jsp/Result.jsp")
-               .forward(request, response);
-    }
+    // 順位の受け取りは ResultCon に移した（リザルトの入口を1本にするため）。
+    // Mind.js はゲームが終わったら /ResultCon へ POST する
 
 }
