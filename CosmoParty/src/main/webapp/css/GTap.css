@@ -64,3 +64,107 @@ h1 {
     font-size: 30px;
     height: 50px;
 }
+/* ==========================================================
+   ■ ここから下は、Pごとの区画を並べるために足したぶん
+   ・元のルール（#meteor / #attackButton / #message など）は
+     1つも書き換えていない。区画はPごとに何個も出るので、id では
+     なく class で指す必要があり、同じ見た目の指定を class 側に
+     用意している
+   ・Pごとの区画（.pbox の中身）は GTap.js が人数ぶん作る
+   ========================================================== */
+
+/* Pごとの区画を横に並べる */
+.players {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 20px;
+
+    margin: 20px auto 0;
+}
+
+.pbox {
+    flex: 1 1 0;
+    max-width: 320px;
+
+    padding: 10px;
+
+    border: 2px solid #ffffff;
+    border-radius: 12px;
+}
+
+/* 何Pか（ログインしていれば名前も） */
+.pname {
+    font-size: 20px;
+    font-weight: bold;
+}
+
+/* 隕石（#meteor と同じ見た目。人数ぶん並ぶので少し小さくする） */
+.meteor {
+    width: 110px;
+    height: 110px;
+    object-fit: contain;
+}
+
+/* 区画の中に入るぶん、高さと幅を区画に合わせる */
+.pbox .gameArea {
+    height: 170px;
+    margin-top: 10px;
+}
+
+.pbox .hp-box {
+    width: 100%;
+    margin: 12px auto;
+}
+
+.hp-text {
+    font-size: 16px;
+}
+
+/* 破壊数 */
+.pcnt {
+    margin-top: 4px;
+
+    font-size: 24px;
+    font-weight: bold;
+}
+
+/* 連打ボタン（#attackButton と同じ見た目。区画の幅に合わせる） */
+.atk {
+    width: 100%;
+    height: 70px;
+
+    margin-top: 8px;
+
+    font-size: 26px;
+    font-weight: bold;
+
+    cursor: pointer;
+    transition: transform .1s;
+}
+
+.atk:active {
+    transform: scale(1.1);
+}
+
+.atk:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+/* 「隕石破壊！」の文（Pごとに出る） */
+.pmsg {
+    height: 28px;
+
+    color: yellow;
+    font-size: 20px;
+}
+
+/* 終了の文は2行出すので、改行を効かせる。
+   高さ固定のままだと2行目がはみ出すので min-height に変える */
+#message {
+    white-space: pre-line;
+
+    height: auto;
+    min-height: 50px;
+}
