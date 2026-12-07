@@ -64,3 +64,49 @@ h1 {
     font-size: 30px;
     height: 50px;
 }
+/* ==========================================================
+   ■ ここから下は、複数人でコントローラで遊べるようにしたときに
+     足したぶん
+   ・#plist の中身（Pごとの破壊数）は GTap.js が人数ぶん作る
+   ========================================================== */
+
+.plist {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+
+    margin: 10px auto 0;
+}
+
+.pbox {
+    min-width: 110px;
+
+    padding: 8px 12px;
+
+    background: rgba(255, 255, 255, 0.12);
+    border: 2px solid #ffffff;
+    border-radius: 10px;
+
+    text-align: center;
+}
+
+.pname {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.pcnt {
+    margin-top: 2px;
+
+    font-size: 28px;
+    font-weight: bold;
+}
+
+/* 終了の文は2行出すので、改行を効かせる。
+   高さ固定のままだと2行目がはみ出すので min-height に変える */
+#message {
+    white-space: pre-line;
+
+    height: auto;
+    min-height: 50px;
+}
