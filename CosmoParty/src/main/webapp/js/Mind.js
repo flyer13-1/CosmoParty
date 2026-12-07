@@ -1,6 +1,10 @@
 import * as GP from "./gamepadAPI.js";
 
-GP.setTar(4);
+// ここにあった GP.setTar(4); は消した。
+// setTar() は選択人数を sessionStorage に保存するので、この画面を一度
+// 開くとタブを閉じるまで他の画面も全部「4人」になってしまっていた。
+// 人数を決めるのは人数選択の画面（Member.js）だけにする。
+// この画面は下の GP.getTar() で選ばれた人数を読むので、1〜4人で動く。
 
 const fuelBar = document.getElementById("fuel");
 const fuelValue = document.getElementById("fuelValue");
