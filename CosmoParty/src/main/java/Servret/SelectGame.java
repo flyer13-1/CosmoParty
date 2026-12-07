@@ -30,6 +30,11 @@ public class SelectGame extends HttpServlet {
 	protected void doGet(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
 
+		// 選択モードで遊んでいることを覚えておく。
+		// モード選択はリンクで移動するだけなので、押されたことを知っているのは
+		// 行き先のここだけ。リザルトの「次へ」でこの画面に戻すのに使う
+		request.getSession().setAttribute(Ses.MODE, Ses.CHOICE);
+
 		ArrayList<LvJb> lvs = new scoreBO().lvs();
 
 		if (lvs == null) {

@@ -37,6 +37,10 @@ public class RandCon extends HttpServlet {
 
 		HttpSession session = request.getSession();
 
+		// ランダムモードで遊んでいることを覚えておく
+		// （リザルトの「次へ」でこの画面に戻すのに使う）
+		session.setAttribute(Ses.MODE, Ses.RANDOM);
+
 		LvJb lv = new scoreBO().findLv(request.getParameter("lv"));
 
 		if (lv != null) {

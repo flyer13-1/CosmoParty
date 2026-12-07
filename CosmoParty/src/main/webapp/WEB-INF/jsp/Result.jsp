@@ -1,66 +1,99 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-    <%@ page import="java.util.List" %>
+<%@ page import="java.util.List" %>
 
-        <% List<Integer> rankings =
-            (List<Integer>) request.getAttribute("rankings");
-                %>
-                <!DOCTYPE html>
-                <html lang="ja">
+<%
+	// ResultCon が入れたもの
+	//   rankings … 1位から順のプレイヤー番号。無い（直接開いた）ことがある
+	//   scores   … P番号で引く点数。点を持たないゲームでは入らない
+	//   nextUrl  … 「次へ」の行き先（遊び方で変わる）
+	@SuppressWarnings("unchecked")
+	List<Integer> rankings = (List<Integer>) request.getAttribute("rankings");
+	Integer[] scores = (Integer[]) request.getAttribute("scores");
+%>
 
-                <head>
-                    <meta charset="UTF-8">
-                    <title>リザルト</title>
-                    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/Result.css">
-                </head>
+<!DOCTYPE html>
+<html lang="ja">
 
-                <body>
+<head>
+    <meta charset="UTF-8">
+    <title>リザルト</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/Result.css?v=2">
+</head>
 
-                    <div class="result-screen">
+<body>
 
-                        <!-- タイトル -->
-                        <div class="title-area">
-                            <h1>スコア</h1>
-                        </div>
+    <div class="result-screen">
 
-                        <!-- 順位表示 -->
-                        <div class="ranking-area">
+        <!-- タイトル -->
+        <div class="title-area">
+            <h1>スコア</h1>
+        </div>
 
-                            <% String[] colors={ "avatar-blue" , "avatar-green" , "avatar-purple" , "avatar-orange" };
-                                if (rankings !=null) { for (int i=0; i < rankings.size(); i++) { int
-                                playerNumber=rankings.get(i); %>
+        <!-- 順位表示 -->
+        <div class="ranking-area">
 
-                                <div class="player">
+<%
+	String[] colors = { "avatar-blue", "avatar-green", "avatar-purple", "avatar-orange" };
 
-                                    <h2>
-                                        <%= i + 1 %>位
-                                    </h2>
+	if (rankings != null) {
+		for (int i = 0; i < rankings.size(); i++) {
+			int playerNumber = rankings.get(i);
 
-                                    <div class="avatar <%= colors[playerNumber - 1] %>">
-                                        <div class="avatar-head"></div>
-                                        <div class="avatar-body"></div>
-                                    </div>
+			// 点数があるゲームだけ出す（心理戦のように順位だけのゲームもある）
+			Integer sc = (scores == null) ? null : scores[playerNumber];
+%>
+            <div class="player">
 
-                                    <!-- プレイヤー番号 -->
-                                    <div class="score-box">
-                                        <%= playerNumber %>P
-                                    </div>
+                <h2>
+                    <%= i + 1 %>位
+                </h2>
 
-                                </div>
+                <div class="avatar <%= colors[playerNumber - 1] %>">
+                    <div class="avatar-head"></div>
+                    <div class="avatar-body"></div>
+                </div>
 
-                                <% } } %>
+                <!-- プレイヤー番号 -->
+                <div class="score-box">
+                    <%= playerNumber %>P
+                </div>
 
-                        </div>
+<%
+			if (sc != null) {
+%>
+                <!-- 点数（ゲームごとの数え方。連打なら破壊数） -->
+                <div class="score-num">
+                    <%= sc %>
+                </div>
+<%
+			}
+%>
+            </div>
+<%
+		}
+	} else {
+%>
+            <p class="no-rec">結果がありません。</p>
+<%
+	}
+%>
 
-                        <!-- 次へボタン -->
-                        <div class="next-area">
-                            <button class="next-button">
-                                <span>次へ</span>
-                                <span class="controller-button">A</span>
-                            </button>
-                        </div>
+        </div>
 
-                    </div>
+        <!-- 次へボタン
+             行き先は ResultCon が遊び方で決めている
+               選択モード   → ゲーム選択へ
+               ランダムモード → 抽選へ
+             （Aボタンで押せるようにするには js が必要。今はクリックとEnter） -->
+        <div class="next-area">
+            <a href="${nextUrl}" class="next-button">
+                <span>次へ</span>
+                <span class="controller-button">A</span>
+            </a>
+        </div>
 
-                </body>
+    </div>
 
-                </html>
+</body>
+
+</html>

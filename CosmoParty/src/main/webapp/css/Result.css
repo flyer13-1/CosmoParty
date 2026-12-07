@@ -159,3 +159,36 @@ body {
     align-items: center;
     font-size: 16px;
 }
+/* ==========================================================
+   ■ ここから下は、リザルトの行き先をサーバで決めるようにしたときに
+     足したぶん
+   ========================================================== */
+
+/* 「次へ」は button から aタグに変えた（行き先が遊び方で変わるため）。
+   見た目は .next-button のままなので、文字の下線と色だけそろえる */
+.next-button {
+    text-decoration: none;
+    color: #102B43;
+}
+
+.next-button:hover {
+    background-color: #FFE6D4;
+}
+
+/* 点数（ゲームごとの数え方。連打なら破壊数）。
+   点を持たないゲーム（心理戦）では出ない */
+.score-num {
+    width: 100%;
+    margin-top: 6px;
+
+    color: #FFFFFF;
+    font-size: 26px;
+    font-weight: bold;
+    text-align: center;
+}
+
+/* 結果なしで開かれたとき */
+.no-rec {
+    color: #FFFFFF;
+    font-size: 18px;
+}
