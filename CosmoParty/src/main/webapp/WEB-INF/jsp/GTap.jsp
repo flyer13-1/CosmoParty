@@ -25,6 +25,8 @@
       ・隕石もHPも破壊数もPごとに独立している。1人で遊べば元の動きと同じ
       ・data-img … 隕石の画像のURL。モジュールからは contextPath が
         読めないので、属性で渡している
+      ・data-game … このゲームの game.id。終了時にリザルトへ送り、
+        score.game_id に入る（GTapCon が game テーブルから引いた値）
     --%>
 
     <h1>隕石破壊ゲーム</h1>
@@ -35,7 +37,8 @@
 
     <!-- Pごとの区画。中身は GTap.js が作る -->
     <div id="players" class="players"
-        data-img="${pageContext.request.contextPath}/img/隕石.png"></div>
+        data-img="${pageContext.request.contextPath}/img/隕石.png"
+        data-game="${gameId}"></div>
 
     <p id="message"></p>
 

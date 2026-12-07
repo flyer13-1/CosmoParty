@@ -192,3 +192,36 @@ body {
     color: #FFFFFF;
     font-size: 18px;
 }
+
+/* カーソル（＝ブラウザのフォーカス）。コントローラで「次へ」に合わせたときに
+   どこにいるか分かるようにする。
+   :focus-visible は使わない（js からの focus() が当たらないため）。
+   他の画面（Mode / ゲーム選択）と同じ見た目にそろえてある */
+.next-button:focus {
+    outline: 4px solid #ffd166;
+    outline-offset: 3px;
+}
+
+/* ==========================================================
+   ■ 1人ぶんの枠の幅
+   ・前は .player が flex:1 だけだったので、枠の幅が人数で決まっていた。
+     1人で遊ぶと枠＝画面の幅になり、「1P」の白い帯（.score-box）が
+     端から端まで伸びていた
+   ・.score-box と .score-num は枠に対して width:100% なので、枠の幅さえ
+     決めれば中身はその中に収まる
+   ・人数が増えたときは枠が縮む（4人なら 200px×4 + すき間）
+   ========================================================== */
+.ranking-area {
+    justify-content: center;
+}
+
+.player {
+    flex: 0 1 200px;
+    max-width: 200px;
+
+    /* 枠線は連打の画面（GTap.css の .pbox）と同じ出し方にそろえてある */
+    padding: 10px;
+
+    border: 2px solid #FFFFFF;
+    border-radius: 12px;
+}

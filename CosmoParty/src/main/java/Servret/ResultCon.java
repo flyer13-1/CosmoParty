@@ -12,6 +12,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
+import Model.scoreBO;
+
 /**
  * リザルト画面。ゲームが終わったときに、どのゲームからでもここへ来る。
  *
@@ -22,7 +24,14 @@ import jakarta.servlet.http.HttpSession;
  *            score1〜score4 … そのプレイヤー番号の点数（省略可）
  *                             ※ 順位の順ではなく「P番号ごと」。連打の破壊数など。
  *                               点を持たないゲーム（心理戦）は送らなくてよい
+ *            name1〜name4   … そのプレイヤー番号の名前（省略可）
+ *                             ※ 誰がログインしているかはブラウザしか持っていない
+ *                               ので送ってもらう。登録が無い名前は guest にする
+ *            game           … game.id（省略可）。点を送るゲームは必ず送る
  * doGet  … 結果なしで画面だけ出す（直接開いたときの確認用）
+ *
+ * 点（score）が1つでも来ていれば、score テーブルに1人1行で残す（keep）。
+ * 難易度は送られてきた値ではなく、セッションの level.id を使う。
  *
  * 「次へ」の行き先は、遊び方（session の mode）で決めてJSPに渡す。
  *   選択モード   → /SelectGame（別のゲームを選び直す）
@@ -79,13 +88,59 @@ public class ResultCon extends HttpServlet {
 			}
 		}
 
+		// 名前を受け取る（点数と同じくP番号で引く形）。
+		// 誰がログインしているかはブラウザしか知らないので送ってもらう。
+		// 送られた名前をそのまま信用はせず、DBに登録がある名前かどうかを
+		// scoreBO.save() の中で確かめ、無ければ guest にする
+		String[] names = new String[MAX + 1];
+
+		for (int p = 1; p <= MAX; p++) {
+			names[p] = request.getParameter("name" + p);
+		}
+
 		request.setAttribute("rankings", rankings);
 		if (has) {
 			request.setAttribute("scores", scores);
+
+			// 点があるゲームだけDBに残す（心理戦のように順位だけのゲームは残さない）
+			keep(request, names, scores);
 		}
 
 		next(request);
 		forward(request, response);
+	}
+
+	/**
+	 * 結果を score テーブルに残す。1人1行。
+	 *
+	 * ・ゲームは、そのゲームの画面が POST で送ってきた game.id を使う
+	 *   （どのゲームだったかを一番確かに知っているのはゲームの画面なので）
+	 * ・難易度は セッションの level.id を使う。ゲーム選択やランダムで決めた値で、
+	 *   ブラウザから送られてくる値ではないので書き換えられない
+	 * ・保存できなくても何も投げない。リザルト画面はそのまま出す
+	 *   （遊んだ結果が見られないほうが困るため。失敗はログに出す）
+	 */
+	private void keep(HttpServletRequest request, String[] names, Integer[] scores) {
+		try {
+			Integer gameId = num(request.getParameter("game"), 1, Integer.MAX_VALUE);
+			Object lvId = request.getSession().getAttribute(Ses.LVID);
+
+			if (gameId == null || !(lvId instanceof Integer)) {
+				// ゲームが game を送っていない / 難易度を通らずに来た
+				System.out.println("スコア未保存: game=" + request.getParameter("game")
+						+ " / " + Ses.LVID + "=" + lvId);
+				return;
+			}
+
+			int done = new scoreBO().save(
+					gameId.intValue(), ((Integer) lvId).intValue(), names, scores);
+
+			System.out.println("スコア保存: " + done + "件");
+
+		} catch (RuntimeException e) {
+			System.out.println("スコアの保存に失敗しました（画面はそのまま出します）");
+			e.printStackTrace();
+		}
 	}
 
 	/**

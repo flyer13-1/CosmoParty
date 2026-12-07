@@ -23,6 +23,8 @@
    【リザルトへ渡すもの】
      ・rank1〜rankN   … 1位から順のP番号
      ・score1〜scoreN … そのPの破壊数（P番号ごと。順位の順ではない）
+     ・name1〜nameN   … そのPの名前（P番号ごと。未ログインは guest）
+     ・game           … このゲームの game.id。DBに残すのに要る
      POST で送る（GETのクエリにすると結果がURLに見えてしまうため）。
      受け取るのは ResultCon で、心理戦と同じ入口
 
@@ -30,9 +32,11 @@
      通知を出すだけで、ゲームは止めない（切断で遷移はしない決まり）
 
    【HTML側の前提】
-     #players[data-img] … Pごとの区画を入れる枠。data-img は隕石の画像のURL
-                           （モジュールからは JSP の contextPath が読めないので
-                             属性で受け取る）
+     #players[data-img][data-game]
+                        … Pごとの区画を入れる枠
+                          data-img  は隕石の画像のURL（モジュールからは JSP の
+                                    contextPath が読めないので属性で受け取る）
+                          data-game はこのゲームの game.id（GTapCon が入れる）
      #time              … 残り時間（秒）。全員共通
      #message           … 終了の文
    ========================================================== */
@@ -51,6 +55,7 @@ const message = document.getElementById("message"); // 終了の文
 
 /* ---- 変数・定数宣言 ---- */
 const RSURL = "ResultCon"; // リザルトの入口（同じ階層なので相対で足りる）
+const GAME = area.dataset.game || ""; // このゲームの game.id（JSPが入れる）
 
 const TIME = 30; // 制限時間（秒）
 const HIT = 10; // 1発のダメージ
@@ -324,7 +329,11 @@ function rank() {
    send(): 順位と破壊数をリザルトへ送る
    ・aタグでは行けないので form を作って POST する
      （GETのクエリにすると、結果がURLに出てしまう）
-   ・rank1 が1位のP番号。score はP番号ごとの破壊数
+   ・rank1 が1位のP番号。score と name はP番号ごと
+   ・name はDBに残すため。サーバは誰がログインしているかを持っていない
+     （ログインの結果はブラウザ側にしかない）ので、ここで渡す。
+     未ログインなら "guest" が入っている
+   ・game はこのゲームの game.id。これが無いとDBには残らない
    ---------------------------------------------------------- */
 function send() {
   const frm = document.createElement("form");
@@ -337,7 +346,10 @@ function send() {
 
   for (let p = 0; p < n; p++) {
     frm.appendChild(hide("score" + (p + 1), pls[p].score));
+    frm.appendChild(hide("name" + (p + 1), GP.pl(p).name));
   }
+
+  if (GAME !== "") frm.appendChild(hide("game", GAME));
 
   document.body.appendChild(frm);
   frm.submit();

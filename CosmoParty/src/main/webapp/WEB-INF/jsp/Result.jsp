@@ -18,6 +18,8 @@
     <meta charset="UTF-8">
     <title>リザルト</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/Result.css?v=2">
+    <%-- コントローラで「次へ」を押すためだけの js。表示はこのJSPが決めている --%>
+    <script defer type="module" src="${pageContext.request.contextPath}/js/Result.js"></script>
 </head>
 
 <body>
@@ -84,9 +86,10 @@
              行き先は ResultCon が遊び方で決めている
                選択モード   → ゲーム選択へ
                ランダムモード → 抽選へ
-             （Aボタンで押せるようにするには js が必要。今はクリックとEnter） -->
+             Aボタンで押せるようにするのは js/Result.js（data-fwd が目印）。
+             戻る先は無いので、Bボタンも同じ所へ行くようにしてある -->
         <div class="next-area">
-            <a href="${nextUrl}" class="next-button">
+            <a href="${nextUrl}" class="next-button" data-fwd data-fwd-back>
                 <span>次へ</span>
                 <span class="controller-button">A</span>
             </a>

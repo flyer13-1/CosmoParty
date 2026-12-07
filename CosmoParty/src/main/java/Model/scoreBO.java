@@ -13,6 +13,9 @@ import DAO.scoreDAO;
  */
 public class scoreBO {
 
+	/** 未ログインのときに score.player に入れる名前（init.sql で作ってある行） */
+	private static final String GUEST = "guest";
+
 	/**
 	 * ランキングを全件返す（全ゲーム × 全難易度の上位10件）。
 	 * 並びは ゲームID → 難易度ID → 順位 の昇順（SQLの ORDER BY のまま）。
@@ -60,17 +63,135 @@ public class scoreBO {
 			return null;
 		}
 
+		return findLv(n);
+	}
+
+	/**
+	 * 難易度を level.id で1件返す。DBに無い・読めないときは null。
+	 */
+	public LvJb findLv(int id) {
 		ArrayList<LvJb> list = lvs();
 		if (list == null) {
 			return null;
 		}
 
 		for (LvJb l : list) {
-			if (l.getId() == n) {
+			if (l.getId() == id) {
 				return l;
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * ゲームを game.id で1件返す。DBに無い・読めないときは null。
+	 *
+	 * 画面から送られてきた id をそのまま score に入れないために通す。
+	 * score.game_id は game.id への外部キーなので、無い id を入れると
+	 * INSERT ごと失敗する。
+	 */
+	public GameJb findGame(int id) {
+		ArrayList<GameJb> list = games();
+		if (list == null) {
+			return null;
+		}
+
+		for (GameJb g : list) {
+			if (g.getId() == id) {
+				return g;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * ゲームを game.name で1件返す。DBに無い・読めないときは null。
+	 *
+	 * 各ゲームの画面が「自分が何番のゲームか」を知るために使う
+	 * （game.id を画面に直接書くと、DBを入れ直して id がずれたときに
+	 *   別のゲームとして保存されてしまう）。
+	 */
+	public GameJb findGame(String name) {
+		if (name == null || name.isEmpty()) {
+			return null;
+		}
+
+		ArrayList<GameJb> list = games();
+		if (list == null) {
+			return null;
+		}
+
+		for (GameJb g : list) {
+			if (name.equals(g.getName())) {
+				return g;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * 1回ぶんの結果を score に入れる。入れられた件数を返す（0なら1件も入っていない）。
+	 *
+	 * 1人1行で入る。4人で遊べば4行。
+	 * 点を持たないゲーム（心理戦など）は scores が全部 null になるので、
+	 * 何も入らずに 0 が返る。
+	 *
+	 * 【入れる前に確かめること】外部キーが3本あるので、1つでも外れると
+	 * その行の INSERT が落ちる。
+	 *   gameId … game.id にあるか
+	 *   lvId   … level.id にあるか
+	 *   player … players.name にあるか。無ければ 'guest' に落とす
+	 *            （'guest' の行は init.sql で最初に作ってある）
+	 *
+	 * @param gameId game.id
+	 * @param lvId   level.id
+	 * @param names  P番号で引く名前（names[1] が1P）。null やDBに無い名前は guest 扱い
+	 * @param scores P番号で引く点数（scores[1] が1P）。null の人は入れない
+	 */
+	public int save(int gameId, int lvId, String[] names, Integer[] scores) {
+		if (scores == null) {
+			return 0;
+		}
+
+		// ゲームと難易度はDBに在るものか確かめる（画面の値を信用しない）
+		if (findGame(gameId) == null || findLv(lvId) == null) {
+			return 0;
+		}
+
+		// 登録されている名前の一覧（guest は入っていない）。
+		// 読めなければ null → 全員 guest 扱いにする
+		ArrayList<String> known = new LoginBO().names();
+
+		scoreDAO dao = new scoreDAO();
+		int done = 0;
+
+		for (int p = 1; p < scores.length; p++) {
+			Integer sc = scores[p];
+
+			if (sc == null || sc.intValue() < 0) {
+				continue; // その人は点を持っていない
+			}
+
+			String nm = (names != null && p < names.length) ? names[p] : null;
+
+			// 登録されている名前のときだけその名前で入れる。
+			// それ以外（未ログイン・知らない名前・空）は guest
+			if (nm == null || known == null || !known.contains(nm)) {
+				nm = GUEST;
+			}
+
+			ScoreJb row = new ScoreJb();
+			row.setGameId(gameId);
+			row.setLvId(lvId);
+			row.setScore(sc.intValue());
+			row.setPlayer(nm);
+
+			if (dao.insert(row)) {
+				done++;
+			}
+		}
+
+		return done;
 	}
 
 	/**

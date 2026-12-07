@@ -9,7 +9,11 @@ import Model.ScoreJb;
 
 public class scoreDAO extends base {
 
-	protected boolean insert(ScoreJb score) {
+	// Model の BO から呼ぶので public（protected だと別パッケージから見えない）
+	// ※ 値が正しいかの確認は BO 側でやってから渡すこと。
+	//   game_id / level_id / player は外部キーなので、DBに無い値だと
+	//   この INSERT ごと失敗する
+	public boolean insert(ScoreJb score) {
 		boolean success = false;
 
 		try {
