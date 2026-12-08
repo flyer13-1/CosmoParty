@@ -40,6 +40,7 @@ const UsrName = document.getElementById("playerName"); // プレイヤー名
 const pw = document.getElementById("password"); // パスワード
 const pw2 = document.getElementById("confirmPassword"); // パスワード（再入力）
 const cols = document.querySelectorAll('input[name="color"]'); // カラーのラジオ
+const view = document.getElementById("avaView"); // 選んだ色のアバターの見本
 
 /* ---- 変数・定数宣言 ---- */
 const NMX = 30; // プレイヤー名の最大文字数（players.name VARCHAR(30)）
@@ -86,6 +87,35 @@ let pwm = null; // コントローラで入力中の欄（null = 入力してい
 function init() {
   BM.set();
   BM.onFix(fix);
+
+  // カラーを選んだらアバターの見本を入れ替える。
+  // コントローラの ←→ でも動く（baseMove.js がラジオを切り替えたあと
+  // change を出してくれるため）
+  for (const c of cols) {
+    c.addEventListener("change", ava);
+  }
+  ava(); // 開いた時点で選ばれていれば出しておく
+}
+
+/* ----------------------------------------------------------
+   ava(): 選んでいるカラーのアバター画像を見本に出す
+   ・画像のURLは JSP が data-ava に入れている（番号と画像の対応はJSP側が
+     大元。モジュールからは contextPath が読めないので、ここには書かない）
+   ・まだ選んでいなければ見本ごと隠す
+   ---------------------------------------------------------- */
+function ava() {
+  if (view === null) return;
+
+  for (const c of cols) {
+    if (c.checked && c.dataset.ava) {
+      view.src = c.dataset.ava;
+      view.hidden = false;
+      return;
+    }
+  }
+
+  view.removeAttribute("src");
+  view.hidden = true;
 }
 
 /* ==========================================================

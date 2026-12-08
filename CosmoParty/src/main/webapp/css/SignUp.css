@@ -281,3 +281,97 @@ h1 {
   font-size: 12px;
   color: #69db7c;
 }
+
+/* ==========================================================
+   ■ 背景画像
+   ・パスは「このCSSから見た相対」。css/ の1つ上が webapp なので ../img/ で届く
+     （CSSでは ${pageContext…} が使えないため、相対で書く）
+   ・cover    … 縦横比を保ったまま覆う。はみ出した分は切る
+   ・center   … 切るときに真ん中を残す
+   ・fixed    … 中身が動いても背景は動かさない
+   ・1枚目の linear-gradient … 元の画面の色を薄くかぶせる膜。
+     画像の上に直接文字を置くと読めないので、暗さをそろえている
+   ・background-color は残してある（画像が出るまでと、読めなかったとき用）
+   ========================================================== */
+body {
+    background-image:
+        linear-gradient(rgba(28, 30, 59, 0.70), rgba(28, 30, 59, 0.70)),
+        url("../img/createBG.jpg");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+/* ==========================================================
+   ■ 画面を左右に分ける
+   ・左 … 背景のポットの上に立つアバター
+   ・右 … 入力
+   body は中央寄せのままだが、中身（main）を画面いっぱいの2列にする
+   ========================================================== */
+.register-container {
+    width: 100vw;
+    min-height: 100vh;
+
+    display: grid;
+    grid-template-columns: 44% 1fr;
+    align-items: center;
+    justify-items: center;
+}
+
+/* 画面が狭いときは縦に積む（アバターは場所を取るので隠す） */
+@media screen and (max-width: 860px) {
+    .register-container {
+        grid-template-columns: 1fr;
+    }
+
+    .ava-stage {
+        display: none;
+    }
+}
+
+/* ==========================================================
+   ■ アバターの見本
+   ・選んだカラーの画像を1枚だけ出す（中身は SignUp.js が入れ替える）
+   ・絵は背景が黒いので、黒いままの枠として見せる。周りと馴染むように
+     角を丸めて細い枠を付けてある
+   ・contain … 縦横比を保って枠の中に収める（切らない）
+   ========================================================== */
+/* 左：アバターを立たせる場所。
+   背景（createBG.jpg）の左下にある転送ポットの位置に合わせてある。
+   ・ポットの中心は画像の左から約22%。左の列（0〜44%）の真ん中がそこに来る
+   ・ポットの上面は下から約20%。そのぶん下に余白を取って足を乗せる
+   ※ 背景は cover なので、画面の縦横比が16:9から大きく離れると少しずれる */
+.ava-stage {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+
+    height: 100vh;
+    padding-bottom: 20vh;
+}
+
+/* アバター本体。中身は SignUp.js が入れ替える。
+   ※ 枠も背景も付けない。絵を透過にする前提なので、付けると四角が
+     ポットの上に乗っているように見えてしまう */
+.ava-view {
+    display: block;
+
+    width: 30vh;
+    height: 30vh;
+
+    object-fit: contain;
+}
+
+/* 右：入力のかたまり。背景の絵の上でも読めるように、薄い板を敷く */
+.form-side {
+    width: 100%;
+    max-width: 460px;
+
+    padding: 28px 32px;
+
+    background-color: rgba(10, 12, 30, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 16px;
+}
