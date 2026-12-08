@@ -50,6 +50,8 @@
 <title>ハイスコア</title>
 
 <link rel="stylesheet" href="${pageContext.request.contextPath}/css/Score.css">
+<%-- ボタンの色味は全画面共通。画面のCSSより後ろで読むこと --%>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/css/button.css">
 <script defer type="module" src="${pageContext.request.contextPath}/js/Score.js"></script>
 <!-- baseMove.js / gamepadAPI.js / notice.js は Score.js が import する -->
 </head>
@@ -157,6 +159,7 @@
 			<p class="guide">
 				↑↓ ゲームを選ぶ<br>
 				A で決定 → ←→ で難易度<br>
+				難易度を選ぶとき ↑↓ で表を動かす<br>
 				B で一つ戻る
 			</p>
 		</div>
