@@ -19,9 +19,9 @@ let fuel = 0;
 let currentPlayer = 0;
 let prevPressing = false;
 
-let key2 = false;
-let key3 = false;
-let key4 = false;
+// 今押されているキーの名前。1つでも入っていれば「押している」とみなす
+// （Pごとにキーを割り当てていたのをやめた。下の「入力」を参照）
+let keys = new Set();
 
 let gameOver = false;
 
@@ -36,24 +36,63 @@ const events = [
 ];
 
 // ==========================
-// キーボード入力
+// 入力
 // ==========================
+//
+// 順番に1人ずつ給油するゲームなので、誰がどの機器で押すかを決めていない。
+// 「今のターンの人が押している」とだけ分かればよい。
+//   キーボード … どのキーでもよい（押している間）
+//   コントローラ … どの台でも A / B / X / Y のどれか（押している間）
+// 以前は 1P＝コントローラ / 2P＝A / 3P＝S / 4P＝D と固定だったので、
+// コントローラが無いと1Pが押せず、キーも1人1つしか無かった。
+
+// コントローラで「押している」とみなすボタン（A / B / X / Y）
+const ATK = [0, 1, 2, 3];
 
 document.addEventListener("keydown", (e) => {
-
-    if (e.code === "KeyA") key2 = true;
-    if (e.code === "KeyS") key3 = true;
-    if (e.code === "KeyD") key4 = true;
-
+    keys.add(e.code);
 });
 
 document.addEventListener("keyup", (e) => {
-
-    if (e.code === "KeyA") key2 = false;
-    if (e.code === "KeyS") key3 = false;
-    if (e.code === "KeyD") key4 = false;
-
+    keys.delete(e.code);
 });
+
+// 画面から目を離した隙に離されたキーは keyup が来ないので、戻ったら全部消す
+// （押しっぱなし扱いのまま進んでしまうのを防ぐ）
+window.addEventListener("blur", () => {
+    keys.clear();
+});
+
+// どれかのコントローラで A / B / X / Y を押しているか
+function padHold() {
+
+    for (let p = 0; p < GP.getTar(); p++) {
+
+        const g = GP.pad(p);
+        if (!g) continue;
+
+        for (const b of ATK) {
+            if (GP.hold(g.index, b)) return true;
+        }
+    }
+
+    return false;
+}
+
+// 今、誰かが押しているか（キーボードでもコントローラでもよい）
+function pushed() {
+    return keys.size > 0 || padHold();
+}
+
+// ==========================
+// 表示用の名前
+// ==========================
+
+// 「1P：SORA」の形にする。ログインしていなければ名前は guest。
+// 名前はブラウザ側（gamepadAPI）が持っているので、そこから引く
+function who(p) {
+    return `${p + 1}P：${GP.pl(p).name}`;
+}
 
 // ==========================
 // 次プレイヤー
@@ -73,8 +112,8 @@ function nextPlayer() {
 
     } while (!alive[currentPlayer]);
 
-    turn.textContent = `${currentPlayer + 1}P`;
-    log.textContent = `${currentPlayer + 1}Pのターン`;
+    turn.textContent = who(currentPlayer);
+    log.textContent = `${who(currentPlayer)} のターン`;
 }
 
 // ==========================
@@ -88,9 +127,7 @@ function checkWinner() {
         const winner = alive.findIndex(v => v);
 
         gameOver = true;
-        key2 = false;
-        key3 = false;
-        key4 = false;
+        keys.clear();
         prevPressing = false;
 
         player.classList.remove("refuel");
@@ -144,28 +181,10 @@ function gameLoop() {
 
     GP.poll();
 
-    turn.textContent = `${currentPlayer + 1}P`;
+    turn.textContent = who(currentPlayer);
 
-    let pressing = false;
-
-    switch (currentPlayer) {
-
-        case 0:
-            pressing = GP.hold(0, 0);
-            break;
-
-        case 1:
-            pressing = key2;
-            break;
-
-        case 2:
-            pressing = key3;
-            break;
-
-        case 3:
-            pressing = key4;
-            break;
-    }
+    // 今のターンの人が押しているか。どの機器で押しても同じ扱い
+    const pressing = pushed();
 
     if (pressing) {
 
@@ -188,9 +207,9 @@ function gameLoop() {
         if (fuel >= 100) {
 
             log.textContent =
-                `💥 ${currentPlayer + 1}P が爆発！`;
+                `💥 ${who(currentPlayer)} が爆発！`;
 
-            alert(`💥 ${currentPlayer + 1}P の負け！`);
+            alert(`💥 ${who(currentPlayer)} の負け！`);
 
             alive[currentPlayer] = false;
 
@@ -206,6 +225,10 @@ function gameLoop() {
 
             player.classList.remove("refuel");
             hose.classList.remove("filling");
+
+            // alert を出している間の keyup は拾えないので、押したままの扱いが
+            // 残らないように消す（残ると次の人が押す前に交代してしまう）
+            keys.clear();
 
             prevPressing = false;
 
@@ -258,7 +281,7 @@ function gameLoop() {
     requestAnimationFrame(gameLoop);
 }
 
-turn.textContent = "1P";
-log.textContent = "1Pのターン";
+turn.textContent = who(0);
+log.textContent = `${who(0)} のターン`;
 
 gameLoop();
