@@ -9,38 +9,48 @@
             <%-- CSSは contextPath から絶対で指す。
                  相対のままだと、別のURLから開いたときに外れる --%>
             <link rel="stylesheet" href="${pageContext.request.contextPath}/css/Set.css">
+            <script defer type="module"
+                src="${pageContext.request.contextPath}/js/Set.js"></script>
             <title>設定</title>
         </head>
 
         <body>
-
+            <%--
+              ・data-fwd      … baseMove.js がカーソルを回す項目（上から順に回る）
+                data-fwd-back … Bボタンで押す項目
+              ・音量は range。baseMove が ←→ で増減させる（Aでは動かない）
+              ・言語のボタンは data-lang を持つ。中身の切り替えはまだ無いので、
+                今は押しても案内を出すだけ（Set.js）
+              ・translate="no" … ブラウザの翻訳をかけられても、言語名そのものは
+                訳されると意味が通らなくなるので外しておく
+            --%>
 
             <h1>設定</h1>
             <p>言語</p>
-            <button>日本語</button>
-            <button>Engllish</button>
-            <button>عربي</button>
+            <button type="button" class="lang-btn" data-lang="ja" data-fwd
+                translate="no">日本語</button>
+            <button type="button" class="lang-btn" data-lang="en" data-fwd
+                translate="no">English</button>
+            <button type="button" class="lang-btn" data-lang="ar" data-fwd
+                translate="no">عربي</button>
             <br>
-            <audio id="bgm" src="music.mp3" autoplay loop></audio>
+            <%-- music.mp3 はまだ webapp に置いていない。読めなくても
+                 スライダーは動く（Set.js が読み込み失敗を拾う） --%>
+            <audio id="bgm" src="${pageContext.request.contextPath}/music.mp3" loop></audio>
             <label for="volume">音量</label>
-            <input type="range" id="volume" min="0" max="100" value="50">
+            <input type="range" id="volume" min="0" max="100" value="50" data-fwd>
 
-            <script>
-                const bgm = document.getElementById("bgm");
-                const volume = document.getElementById("volume");
-
-                bgm.volume = 0.5;
-
-                volume.addEventListener("input", () => {
-                    bgm.volume = volume.value / 100;
-                });
-            </script>
             <br>
             <%-- 戻る先はタイトル。history.back() だと、どこから開いたかで
                  行き先が変わってしまうので、行き先を決め打ちにする --%>
-            <button type="button"
+            <button type="button" id="backBtn" data-fwd data-fwd-back
                 onclick="location.href='${pageContext.request.contextPath}/TitleCon'">戻る</button>
 
+            <%-- 操作ガイド（ほかの画面と同じ役目） --%>
+            <p class="guide">
+                ↑↓ カーソル移動 / A 決定 / B 戻る<br>
+                音量は ←→ で増減
+            </p>
 
         </body>
 
