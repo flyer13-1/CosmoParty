@@ -1,14 +1,30 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ page import="java.util.List" %>
 
+<%!
+	// 画面から来た文字をそのままHTMLに書かないための置き換え
+	// （JSTLを入れていないので、Mode.jsp / Score.jsp と同じものをここでも持つ）
+	private static String esc(String s) {
+		if (s == null) {
+			return "";
+		}
+		return s.replace("&", "&amp;")
+		        .replace("<", "&lt;")
+		        .replace(">", "&gt;")
+		        .replace("\"", "&quot;");
+	}
+%>
+
 <%
 	// ResultCon が入れたもの
 	//   rankings … 1位から順のプレイヤー番号。無い（直接開いた）ことがある
 	//   scores   … P番号で引く点数。点を持たないゲームでは入らない
+	//   names    … P番号で引く名前。送られていない人は null（番号だけ出す）
 	//   nextUrl  … 「次へ」の行き先（遊び方で変わる）
 	@SuppressWarnings("unchecked")
 	List<Integer> rankings = (List<Integer>) request.getAttribute("rankings");
 	Integer[] scores = (Integer[]) request.getAttribute("scores");
+	String[] names = (String[]) request.getAttribute("names");
 %>
 
 <!DOCTYPE html>
@@ -43,6 +59,10 @@
 
 			// 点数があるゲームだけ出す（心理戦のように順位だけのゲームもある）
 			Integer sc = (scores == null) ? null : scores[playerNumber];
+
+			// 名前。送られていなければ番号だけ出す
+			String nm = (names == null || playerNumber >= names.length)
+					? null : names[playerNumber];
 %>
             <div class="player">
 
@@ -55,9 +75,11 @@
                     <div class="avatar-body"></div>
                 </div>
 
-                <!-- プレイヤー番号 -->
+                <!-- プレイヤー番号と名前。「1P：SORA」の形。
+                     名前が来ていなければ「1P」だけ。
+                     名前は画面から送られてきた文字なので必ず esc() を通す -->
                 <div class="score-box">
-                    <%= playerNumber %>P
+                    <%= playerNumber %>P<%= (nm == null) ? "" : "：" + esc(nm) %>
                 </div>
 
 <%

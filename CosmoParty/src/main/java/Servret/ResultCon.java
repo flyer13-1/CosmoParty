@@ -50,6 +50,9 @@ public class ResultCon extends HttpServlet {
 	/** 受け取る順位・点数の数（最大人数） */
 	private static final int MAX = 4;
 
+	/** 名前の長さの上限（players.name が VARCHAR(30) なので合わせる） */
+	private static final int NMMX = 30;
+
 	@Override
 	protected void doGet(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException {
@@ -95,8 +98,12 @@ public class ResultCon extends HttpServlet {
 		String[] names = new String[MAX + 1];
 
 		for (int p = 1; p <= MAX; p++) {
-			names[p] = request.getParameter("name" + p);
+			names[p] = name(request.getParameter("name" + p));
 		}
+
+		// 画面にも「1P：名前」の形で出す。
+		// ここに入るのはブラウザから来た文字なので、JSP 側で esc() を通すこと
+		request.setAttribute("names", names);
 
 		request.setAttribute("rankings", rankings);
 		if (has) {
@@ -172,6 +179,29 @@ public class ResultCon extends HttpServlet {
 		String forwardPath = "WEB-INF/jsp/Result.jsp";
 		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
 		dispatcher.forward(request, response);
+	}
+
+	/**
+	 * 画面から来た名前を整える。空や長すぎるものは画面を崩すので、ここで切る。
+	 *
+	 * ・前後の空白は落とす
+	 * ・空なら null（名前を出さない）
+	 * ・players.name は30文字までなので、それより長いものは切る
+	 *
+	 * ※ ここでは HTML の記号を落としていない。出すときに JSP の esc() を通すこと。
+	 */
+	private String name(String s) {
+		if (s == null) {
+			return null;
+		}
+
+		String t = s.trim();
+
+		if (t.isEmpty()) {
+			return null;
+		}
+
+		return (t.length() > NMMX) ? t.substring(0, NMMX) : t;
 	}
 
 	/**
