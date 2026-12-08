@@ -165,8 +165,29 @@ function sendRanking(rankings) {
         form.appendChild(input);
     });
 
+    // 名前とアバターの色も送る（P番号ごと）。
+    // 誰がログインしているか・何色を選んだかはブラウザ側（gamepadAPI）しか
+    // 持っていないので、リザルトで「1P：名前」とアバター画像を出すために渡す。
+    // 未ログインは name=guest / col=0（色なし）。
+    // このゲームは点が無いので score と game は送らない（DBには残らない）
+    for (let p = 0; p < GP.getTar(); p++) {
+        form.appendChild(hide("name" + (p + 1), GP.pl(p).name));
+        form.appendChild(hide("col" + (p + 1), GP.pl(p).col));
+    }
+
     document.body.appendChild(form);
     form.submit();
+}
+
+// 送信用の hidden を1つ作る
+function hide(nm, v) {
+    const input = document.createElement("input");
+
+    input.type = "hidden";
+    input.name = nm;
+    input.value = String(v);
+
+    return input;
 }
 
 // ==========================

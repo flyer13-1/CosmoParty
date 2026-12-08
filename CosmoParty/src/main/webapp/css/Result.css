@@ -87,7 +87,14 @@ body {
     margin-top: 8px;
 }
 
-/* アバターの色 */
+/* 登録のときに選んだ色のアバター画像（img/◯◯Ava.png）。
+   画像は透過してあるので枠も背景も付けない。
+   縦横の比は崩さずに .avatar の枠に収める */
+.avatar-img {
+    object-fit: contain;
+}
+
+/* アバターの色（色が分からない人だけ、この塗りで出す） */
 .avatar-blue .avatar-head,
 .avatar-blue .avatar-body {
     background-color: #176483;
@@ -198,8 +205,10 @@ body {
    :focus-visible は使わない（js からの focus() が当たらないため）。
    他の画面（Mode / ゲーム選択）と同じ見た目にそろえてある */
 .next-button:focus {
-    outline: 4px solid #ffd166;
-    outline-offset: 3px;
+    background-color: #EF762E;
+    color: #FFFFFF;
+
+    outline: none;
 }
 
 /* ==========================================================
@@ -272,3 +281,25 @@ body {
     font-size: 30px;
 }
 
+
+/* ==========================================================
+   ■ 背景画像
+   ・パスは「このCSSから見た相対」。css/ の1つ上が webapp なので ../img/ で届く
+     （CSSでは ${pageContext…} が使えないため、相対で書く）
+   ・cover    … 縦横比を保ったまま覆う。はみ出した分は切る
+   ・center   … 切るときに真ん中を残す
+   ・fixed    … 中身が動いても背景は動かさない
+   ・1枚目の linear-gradient … 元の画面の色を薄くかぶせる膜。
+     画像の上に直接文字を置くと読めないので、暗さをそろえている
+   ・background-color は残してある（画像が出るまでと、読めなかったとき用）
+   ========================================================== */
+.result-screen {
+    background-image:
+        linear-gradient(rgba(16, 43, 67, 0.70), rgba(16, 43, 67, 0.70)),
+        url("../img/menuBG.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}

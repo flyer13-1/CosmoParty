@@ -27,6 +27,10 @@ import Model.scoreBO;
  *            name1〜name4   … そのプレイヤー番号の名前（省略可）
  *                             ※ 誰がログインしているかはブラウザしか持っていない
  *                               ので送ってもらう。登録が無い名前は guest にする
+ *            col1〜col4     … そのプレイヤー番号のアバターカラー番号（省略可）
+ *                             players.color の 1〜10。0 や未送信は「色なし」で、
+ *                             画面はP番号どおりの色で出す。アバター画像を
+ *                             選ぶためだけに使い、DBには入れない
  *            game           … game.id（省略可）。点を送るゲームは必ず送る
  * doGet  … 結果なしで画面だけ出す（直接開いたときの確認用）
  *
@@ -52,6 +56,10 @@ public class ResultCon extends HttpServlet {
 
 	/** 名前の長さの上限（players.name が VARCHAR(30) なので合わせる） */
 	private static final int NMMX = 30;
+
+	/** アバターカラー番号の範囲（players.color は init.sql で 1〜10） */
+	private static final int CLMN = 1;
+	private static final int CLMX = 10;
 
 	@Override
 	protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -104,6 +112,18 @@ public class ResultCon extends HttpServlet {
 		// 画面にも「1P：名前」の形で出す。
 		// ここに入るのはブラウザから来た文字なので、JSP 側で esc() を通すこと
 		request.setAttribute("names", names);
+
+		// アバターカラー番号を受け取る（点数・名前と同じくP番号で引く形）。
+		// 登録のときに選んだ色で、img/◯◯Ava.png を選ぶのに使う。
+		// 範囲の外（ゲスト・未送信・書き換え）は null にして、画面は
+		// P番号どおりの色で出す。DBには入れないので、ここで確かめるだけでよい
+		Integer[] cols = new Integer[MAX + 1];
+
+		for (int p = 1; p <= MAX; p++) {
+			cols[p] = num(request.getParameter("col" + p), CLMN, CLMX);
+		}
+
+		request.setAttribute("cols", cols);
 
 		request.setAttribute("rankings", rankings);
 		if (has) {
