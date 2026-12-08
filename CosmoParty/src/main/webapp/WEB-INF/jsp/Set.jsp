@@ -36,7 +36,10 @@
                 });
             </script>
             <br>
-            <button type="button" onclick="history.back()">戻る</button>
+            <%-- 戻る先はタイトル。history.back() だと、どこから開いたかで
+                 行き先が変わってしまうので、行き先を決め打ちにする --%>
+            <button type="button"
+                onclick="location.href='${pageContext.request.contextPath}/TitleCon'">戻る</button>
 
 
         </body>
