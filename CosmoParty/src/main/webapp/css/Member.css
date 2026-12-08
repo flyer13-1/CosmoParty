@@ -347,9 +347,37 @@ main button:disabled {
   cursor: not-allowed;
 }
 
-/* ---- キーボード操作時のフォーカス表示 ---- */
-.count:focus-visible,
-main button:focus-visible {
-  outline: 0.3rem solid var(--yel);
-  outline-offset: 0.2rem;
+/* ---- カーソル（＝ブラウザのフォーカス）----
+   ・:focus-visible をやめて :focus にした。この画面も baseMove.js が
+     focus() でカーソルを動かすが、js から当てた focus は :focus-visible に
+     当たらないので、コントローラで選んでいる項目に何も出ていなかった
+   ・見た目はタイトル画面と同じ「ボタン全体を塗る」形にそろえてある */
+.count:focus,
+main button:focus {
+  background-color: #ef762e;
+  color: #fff;
+
+  outline: none;
+}
+
+/* ==========================================================
+   ■ 背景画像
+   ・パスは「このCSSから見た相対」。css/ の1つ上が webapp なので ../img/ で届く
+     （CSSでは ${pageContext…} が使えないため、相対で書く）
+   ・cover    … 縦横比を保ったまま覆う。はみ出した分は切る
+   ・center   … 切るときに真ん中を残す
+   ・fixed    … 中身が動いても背景は動かさない
+   ・1枚目の linear-gradient … 元の画面の色を薄くかぶせる膜。
+     画像の上に直接文字を置くと読めないので、暗さをそろえている
+   ・background-color は残してある（画像が出るまでと、読めなかったとき用）
+   ========================================================== */
+body {
+    background-image:
+        linear-gradient(rgba(15, 42, 68, 0.70), rgba(15, 42, 68, 0.70)),
+        url("../img/menuBG.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
 }
