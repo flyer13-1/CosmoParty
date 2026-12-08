@@ -1,0 +1,355 @@
+/* ==========================================================
+   Member.css  人数選択画面（画面003のラフに合わせた見た目）
+   ・画面は 16:9 固定。ウィンドウの大きさが変わっても、全体が相似形で拡縮する
+   ・サイズは rem で指定する。1rem = 画面(16:9)の横幅の 1%
+     （html の font-size で決めている。例: 2.6rem = 横幅の 2.6%）
+   ・HTML側の前提（Member.js が触る名前）
+       .count / .count.sel … 人数ボタン / 選択中（赤枠）
+       #connectPlace … プレイヤーカードの並び
+       .player … プレイヤーカード（中に h3, img, p, .name。情報はここに集める）
+       #loginPlace … ログインの列の並び（人数選択と入れ替わる）
+       .loginPlayer … ログインの列（中に h3, label, select, input, .hint）
+       select / option:checked … 名前の一覧（JSが option を作り選択行を動かす）
+       select.lock … 名前が決まった後（暗くする）
+       .hint … 操作の説明・エラー（JSが書き換える）
+       #connectPad … 入力確認ラインの並び（ボタンだけ）
+       .keys / .key / .key.on … 入力確認（JSが #connectPad の中に各P分を作る）
+       #backBtn … 戻る（左下）
+       #fixBtn / #nextBtn … 参加人数を確定 / 次へ（右下。JSが入れ替える）
+   ========================================================== */
+
+/* ---- 色などの共通値（ここだけ変えれば全体が変わる） ---- */
+:root {
+  --bg: #0f2a44; /* 画面の紺色（ラフの背景） */
+  --crd: #000; /* プレイヤーカードの黒 */
+  --org: #f08030; /* 「1P」などのオレンジ文字 */
+  --red: #e53935; /* 選択中の枠線（ラフ指定: 選択時は赤） */
+  --mut: #9aa7b4; /* 補助的なグレー（カード枠・説明文） */
+  --yel: #ffd54f; /* 入力確認で光ったときの色 / フォーカス表示 */
+}
+
+/* ---- 16:9 の画面を中央に置く ---- */
+html {
+  /* 1rem を「横幅の1%」か「高さ×16/9 の1%」の小さい方にする → はみ出さない */
+  font-size: min(1vw, calc(100vh * 16 / 9 / 100));
+  height: 100%;
+  background: #000; /* 16:9 の外側（余白）は黒 */
+  display: grid;
+  place-items: center; /* body を上下左右の中央へ */
+}
+
+body {
+  box-sizing: border-box;
+  position: relative; /* 戻る/次へ/接続一覧を、この画面の中で絶対配置する基準 */
+  width: 100rem; /* 16 : 9 */
+  height: 56.25rem;
+  margin: 0;
+  overflow: hidden; /* 画面の外にはみ出した分は隠す */
+  background: var(--bg);
+  color: #fff;
+  font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  font-size: 1.6rem;
+  text-align: center;
+}
+
+/* ---- 上段: 「人数選択」と人数ボタン（ラフの① ） ---- */
+header {
+  display: flex;
+  align-items: center; /* 見出しとボタンの高さをそろえる */
+  gap: 2.4rem;
+  padding: 3rem 4rem 0;
+}
+h1 {
+  margin: 0;
+  font-size: 2.6rem;
+  font-weight: 700;
+}
+header ul {
+  display: flex;
+  gap: 1.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none; /* 「・」を消す */
+}
+
+/* 人数ボタン（白い四角） */
+.count {
+  width: 6rem;
+  height: 4.4rem;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #123;
+  background: #fff;
+  border: 0.35rem solid transparent; /* 通常時は透明（枠の幅だけ確保してズレ防止） */
+  border-radius: 0.7rem;
+  cursor: pointer;
+}
+/* 選択中は枠線を赤にする（ラフのルール） */
+.count.sel {
+  border-color: var(--red);
+}
+
+/* ---- 中段: プレイヤーカード（ラフの②③ ） ---- */
+#connectPlace {
+  display: flex;
+  justify-content: center; /* 人数が少ないときは中央に寄せる */
+  gap: 1.6rem;
+  padding: 3rem 4rem 0;
+}
+
+.player {
+  box-sizing: border-box;
+  width: 21.5rem;
+  min-height: 26rem;
+  padding: 1.4rem 1rem;
+  background: var(--crd);
+  border: 0.15rem solid var(--mut);
+  border-radius: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+}
+.player h3 {
+  margin: 0;
+  color: var(--org); /* 「1P」はオレンジ */
+  font-size: 3.2rem;
+}
+.player img {
+  display: none; /* 参加するまで隠す（JS が参加時に block にする） */
+  width: 8rem;
+  height: auto;
+}
+.player p {
+  margin: 0;
+  font-size: 1.6rem;
+}
+/* コントローラ名（JS が参加時に入れる） */
+.name {
+  min-height: 2.6rem; /* 空のときも高さを確保して、カードがガタつかないようにする */
+  font-size: 1.1rem;
+  color: var(--mut);
+  word-break: break-all; /* 長い機種名を折り返す */
+}
+
+/* ---- 中段: ログインの列（#connectPlace と入れ替わる） ----
+   カードと同じ区切り（同じ幅・同じ間隔・中央寄せ）にして、
+   入力確認ラインとの縦の並びをそろえる */
+#loginPlace {
+  display: flex;
+  justify-content: center;
+  gap: 1.6rem;
+  padding: 3rem 4rem 0;
+}
+
+.loginPlayer {
+  box-sizing: border-box;
+  width: 21.5rem; /* .player と同じ幅 */
+  min-height: 26rem;
+  padding: 1.4rem 1rem;
+  background: var(--crd);
+  border: 0.15rem solid var(--mut);
+  border-radius: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  text-align: left; /* body の中央寄せを、この中だけ左寄せに戻す */
+}
+.loginPlayer h3 {
+  margin: 0 0 0.4rem;
+  color: var(--org); /* 「1P」はオレンジ */
+  font-size: 2.4rem;
+  text-align: center;
+}
+.loginPlayer label {
+  font-size: 1.2rem;
+  color: var(--mut);
+}
+
+/* パスワードの欄。打ち込む欄ではなく、コントローラの入力を映す表示専用
+   （readonly なのでキーボードからは変えられず、JS の代入だけが通る） */
+.loginPlayer input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 2.8rem;
+  padding: 0 0.6rem;
+  font-family: inherit;
+  font-size: 1.4rem;
+  color: #fff;
+  background: #1b1b1b;
+  border: 0.1rem solid var(--mut);
+  border-radius: 0.4rem;
+  cursor: default;
+}
+
+/* 名前の一覧。option は JS が作り、選択行（selectedIndex）をコントローラで動かす。
+   size を付けてリストボックスにしてあるので、何行か見えたまま選べる。
+   pointer-events: none と HTML 側の tabindex="-1" で、マウスとキーボードからは
+   触れないようにする（値を変えるのは JS だけ） */
+.loginPlayer select {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.2rem 0 0.4rem;
+  padding: 0.2rem;
+  font-family: inherit;
+  font-size: 1.3rem;
+  color: #fff;
+  background: #1b1b1b;
+  border: 0.1rem solid var(--mut);
+  border-radius: 0.4rem;
+  pointer-events: none; /* クリックで開かせない */
+}
+.loginPlayer option {
+  padding: 0.15rem 0.4rem;
+}
+/* カーソルのある行。select にフォーカスを当てないので、この指定が効く */
+.loginPlayer option:checked {
+  color: #000;
+  background: var(--yel);
+}
+/* 名前が決まった後（パスワード入力中・完了）は少し暗くする */
+.loginPlayer select.lock {
+  opacity: 0.6;
+}
+
+/* 操作の説明・エラー（JSが書き換える） */
+.hint {
+  margin: 0.2rem 0 0;
+  font-size: 1.1rem;
+  line-height: 1.35;
+  color: var(--mut);
+}
+
+/* ---- 下段: 入力確認ラインの並び（ボタンだけ。JSが各P分を作る） ----
+   #connectPlace と同じ指定（同じ幅・同じ間隔・中央寄せ）にして、
+   カードの真下にボタンがそろうようにする */
+#connectPad {
+  display: flex;
+  justify-content: center;
+  gap: 1.6rem;
+  padding: 2rem 4rem 0;
+}
+
+/* ---- 入力確認（上下左右・ABXY） ----
+   .keys = 1Pぶんの区切り。.player と同じ幅にして、4列×2行で並べる */
+.keys {
+  box-sizing: border-box;
+  width: 21.5rem; /* .player と同じ幅（ここを変えるときは .player も合わせる） */
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+}
+.key {
+  padding: 0.45rem 0;
+  font-size: 1.6rem;
+  border: 0.1rem solid var(--mut);
+  border-radius: 0.4rem;
+  opacity: 0.3; /* 押していないときは暗い */
+}
+.key.on {
+  opacity: 1; /* 押している間は明るい */
+  color: #000;
+  background: var(--yel);
+  border-color: var(--yel);
+}
+
+/* ---- 戻る（左下） / 参加人数を確定（右下）（ラフの④⑤ ） ----
+   位置の基準は body（position: relative）。main の中にあれば階層は問わない */
+main button {
+  position: absolute;
+  bottom: 3rem;
+  width: 11rem;
+  height: 4.6rem;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #123;
+  background: #fff;
+  border: 0;
+  border-radius: 0.7rem;
+  cursor: pointer;
+}
+#backBtn {
+  left: 4rem; /* 戻る */
+}
+/* 「参加人数を確定」と「次へ」は同じ位置。JSが表示を入れ替える */
+#fixBtn,
+#nextBtn {
+  right: 4rem;
+}
+#fixBtn {
+  width: 20rem; /* 文字数が多いので、戻るより広くとる */
+}
+/* ---- B長押しの進捗（戻るボタンの上に出る円ゲージ） ----
+   位置の基準は 戻る と同じ body。
+   ・left は 戻る（left:4rem ＋ width:11rem）の横幅の中心にそろえた値
+     4 + (11 - 5) / 2 = 7rem
+   ・bottom は 戻る（bottom:3rem ＋ height:4.6rem）の上に 0.8rem 空けた値
+   ・輪は conic-gradient を円形マスクで中抜きして作る。--p（0〜100）が
+     伸びる割合で、書き換えるのは Member.js */
+.hold-ring {
+  position: absolute;
+  bottom: 8.4rem;
+  left: 7rem;
+
+  width: 5rem;
+  height: 5rem;
+  display: grid;
+  place-items: center;
+}
+/* display を自分で指定すると、ブラウザ既定の [hidden]{display:none} に
+   勝ってしまって hidden 属性が効かなくなる。ここで打ち消す */
+.hold-ring[hidden] {
+  display: none;
+}
+/* 輪そのもの。要素の中身（B の字）より後ろに敷く */
+.hold-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--yel) calc(var(--p, 0) * 1%), #2a3b4d 0);
+
+  /* 内側を抜いて輪にする。58%〜60% の 2% が輪と穴の境目のぼかし止め */
+  -webkit-mask: radial-gradient(farthest-side, #0000 58%, #000 60%);
+  mask: radial-gradient(farthest-side, #0000 58%, #000 60%);
+}
+/* 穴の中に出す「B」。::before より前に出すので position を付ける */
+.hold-ring span {
+  position: relative;
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--yel);
+}
+
+/* ---- 操作ガイド（戻るボタンの右横） ----
+   戻るが position:absolute なので、ガイドも同じ基準（body）で置く。
+   ・left は 戻る（left:4rem ＋ width:11rem）の右に 1rem 空けた位置
+   ・bottom は 戻ると同じ。文字の下端がボタンの下端にそろう
+   ・中身は Member.js が入れる（改行は \n なので pre-line で折る） */
+.guide {
+  position: absolute;
+  bottom: 3rem;
+  left: 16rem;
+
+  margin: 0;
+  max-width: 55rem; /* 右下の「参加人数を確定」に重ならない幅 */
+  font-size: 1.4rem;
+  line-height: 1.6;
+  color: var(--mut);
+  text-align: left; /* body の中央そろえを打ち消す */
+  white-space: pre-line;
+}
+
+/* 押せないとき（全員そろっていない / ログインが終わっていない）は薄く表示 */
+main button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ---- キーボード操作時のフォーカス表示 ---- */
+.count:focus-visible,
+main button:focus-visible {
+  outline: 0.3rem solid var(--yel);
+  outline-offset: 0.2rem;
+}

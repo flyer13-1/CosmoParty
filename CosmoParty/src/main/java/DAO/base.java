@@ -10,7 +10,7 @@ import java.util.Properties;
 public class base {
 
 	// キーの名前
-	private static final String URL = "DB＿URL";
+	private static final String URL = "DB_URL";
 	private static final String USER = "DB_USER";
 	private static final String PW = "DB_PASS";
 
@@ -48,7 +48,11 @@ public class base {
 	// DB接続する
 	protected void connect() throws SQLException, ClassNotFoundException {
 		Class.forName("com.mysql.cj.jdbc.Driver");
-		con = DriverManager.getConnection(URL, USER, PW);
+		// URL/USER/PW は「キーの名前」なので、.envから読んだ値(P)を引いて渡す
+		con = DriverManager.getConnection(
+				P.getProperty(URL),
+				P.getProperty(USER),
+				P.getProperty(PW));
 	}
 	
 	// DB切断する

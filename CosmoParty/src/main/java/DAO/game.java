@@ -5,17 +5,20 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 
-import Model.Game;
+import Model.GameJb;
 
 public class game extends base {
-	protected ArrayList<Game> find() {
-		ArrayList<Game> list = new ArrayList<Game>();
+	// Model の BO から呼ぶので public（protected だと別パッケージから見えない）
+	public ArrayList<GameJb> find() {
+		ArrayList<GameJb> list = new ArrayList<GameJb>();
 
 		try {
 			connect();
 
+			// 画面に並べる順を決めるので ORDER BY を書く。
+			// 省略すると順番がDB任せになり、1が下・6が上のように逆さになることがある
 			final String sql = """
-					SELECT * FROM game
+					SELECT * FROM game ORDER BY id
 					""";
 
 			PreparedStatement ps = con.prepareStatement(sql);
@@ -23,8 +26,9 @@ public class game extends base {
 			//結果を取得
 			ResultSet rs = ps.executeQuery();
 
-			if (rs.next()) {
-				Game game = new Game();
+			// 一覧を返すので全行回す (ifだと先頭1件しか取れない)
+			while (rs.next()) {
+				GameJb game = new GameJb();
 				game.setId(rs.getInt("id"));
 				game.setName(rs.getString("name"));
 

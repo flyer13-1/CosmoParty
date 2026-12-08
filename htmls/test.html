@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="css/test.css" />
+    <!-- 入口は test.js だけ。notice.js / gamepadAPI.js は test.js が import する -->
+    <script defer type="module" src="js/test.js"></script>
+    <title>通知テスト</title>
+  </head>
+  <body>
+    <h1>通知テスト（notice.js）</h1>
+
+    <main>
+      <!-- 左: 通知を出すボタン。処理の中身は test.js 側 -->
+      <section id="ops">
+        <h2>通知を出す</h2>
+        <button id="b1">1件出す（15秒で自動で消える）</button>
+        <button id="b2">複数行（改行入り）</button>
+        <button id="b3">長い文章（折り返し）</button>
+        <button id="b4">4件まとめて出す（縦に積む）</button>
+        <button id="b5">6件まとめて出す（2件は待ちに入って順番に出る）</button>
+        <button id="b6">同じ文章の扱い（A×5 + B + C → 1.6秒後に A が最下段へ）</button>
+        <button id="b11">同じエラーが10秒間出続ける（消えない様子）</button>
+        <button id="b9">3秒で消える（時間を指定）</button>
+        <button id="b10">ログイン風: 1秒見せてから次の処理（第3引数）</button>
+        <button id="b7">全部すぐ消す（wipe）</button>
+        <button id="b8" class="warn">比較: alert を出す</button>
+      </section>
+
+      <!-- 右: 画面が止まっていないかの確認。数字は test.js が毎フレーム書き換える -->
+      <section id="live">
+        <h2>画面が動いているか</h2>
+        <p>フレーム数 <b id="frm">0</b></p>
+        <p>経過 <b id="sec">0.0</b> 秒</p>
+        <p>
+          1フレーム 平均 <b id="avg">0.0</b> / 最悪 <b id="mx">0.0</b> ms
+          <br /><small>直近60フレーム。16.7ms が1フレームの持ち時間</small>
+        </p>
+        <p>クリック数 <b id="clk">0</b></p>
+        <p>通知 表示中 <b id="shw">0</b> / 待ち <b id="wat">0</b></p>
+        <button id="cnt">押すと増える</button>
+        <div id="spin"></div>
+        <p>接続中のコントローラ <b id="pads">0</b> 台</p>
+      </section>
+    </main>
+
+    <!-- 1台目のコントローラの入力確認（data-b はボタン番号） -->
+    <div id="pad">
+      <span data-b="12">↑</span>
+      <span data-b="13">↓</span>
+      <span data-b="14">←</span>
+      <span data-b="15">→</span>
+      <span data-b="0">A</span>
+      <span data-b="1">B</span>
+      <span data-b="2">X</span>
+      <span data-b="3">Y</span>
+    </div>
+
+    <p class="note">
+      <b>見るところ</b>:
+      通知が出ている間も、フレーム数と四角が動き続け、「押すと増える」も押せること。<br />
+      <b>比較</b>: 「alert を出す」を押すと、フレーム数・四角・コントローラの表示が全部止まる（これが今の問題）。<br />
+      <b>消える条件</b>: どのキーでも / コントローラのどのボタンでも /
+      画面のどこかをクリック / 15秒。<br />
+      <b>あふれたとき</b>: 同時に出るのは4件まで。5件目以降は「待ち」に入り、先の通知が
+      1.5秒たってから順番に出ます（表示ゼロで捨てられる通知はありません）。<br />
+      <b>同じ文章</b>: 2件並ぶことはありません。1.5秒たっていれば、出ているものを消して
+      列の最後に入れ直します（待ちの順番が繰り上がる）。<br />
+      <b>遷移を伴う通知</b>: 第3引数に関数を渡すと、通知が消えたときに呼ばれます。ボタンを
+      押して早く消した場合も、その時点で呼ばれます（押したら即進む）。<br />
+      ※ クリックでも消えるので、ボタンを押して次を出すと前の通知は消えます（出てから
+      300ms 未満のものは残ります）。積む様子は「4件まとめて出す」で確認してください。
+    </p>
+  </body>
+</html>

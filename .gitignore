@@ -2,6 +2,17 @@
 .metadata/
 Servers/
 
+# ---- Claude Codeの個人設定----
+.claude/
+
 # ---- プロジェクト内の除外----
 CosmoParty/build/
-CosmoParty/src/.env
+
+# ---- Windowsの自動生成ファイル----
+Thumbs.db
+desktop.ini
+
+# ---- 機密情報（DB接続情報）----
+# 置き場所はクラスパス直下(CosmoParty/src/main/java/.env)だが、
+# 階層を問わず除外するためファイル名だけで指定する
+.env

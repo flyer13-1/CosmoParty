@@ -5,19 +5,22 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 
-import Model.Lv;
+import Model.LvJb;
 
 
 public class lv extends base{
 
-	protected ArrayList<Lv> find() {
-		ArrayList<Lv> list = new ArrayList<Lv>();
+	// Model の BO から呼ぶので public（protected だと別パッケージから見えない）
+	public ArrayList<LvJb> find() {
+		ArrayList<LvJb> list = new ArrayList<LvJb>();
 
 		try {
 			connect();
 
+			// 画面に並べる順を決めるので ORDER BY を書く（easy → normal → hard）。
+			// モード選択とゲーム選択の難易度ボタンもこの順で描く
 			final String sql = """
-					SELECT * FROM level
+					SELECT * FROM level ORDER BY id
 					""";
 
 			PreparedStatement ps = con.prepareStatement(sql);
@@ -25,8 +28,9 @@ public class lv extends base{
 			//結果を取得
 			ResultSet rs = ps.executeQuery();
 
-			if (rs.next()) {
-				Lv lv = new Lv();
+			// 一覧を返すので全行回す (ifだと先頭1件しか取れない)
+			while (rs.next()) {
+				LvJb lv = new LvJb();
 				lv.setId(rs.getInt("id"));
 				lv.setName(rs.getString("name"));
 				

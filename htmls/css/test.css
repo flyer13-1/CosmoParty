@@ -1,0 +1,157 @@
+/* ==========================================================
+   test.css  通知テスト画面（notice.js の確認用）
+   ・本番の画面と同じ 16:9 のつくりにしてある
+     1rem = 画面(16:9)の横幅の1%。notice.js も rem なので同じ比率で拡縮する
+   ・body に position: relative があるので、通知は 16:9 の内側に収まる
+     （notice.js 側は static のときだけ relative を付けるので、ここで持っておく）
+   ・HTML側の前提（test.js が触る名前）
+       #ops button … 通知を出すボタンの並び
+       #frm / #sec / #clk / #pads … 画面が止まっていないかの表示
+       #spin … JSで回す四角（止まれば一目で分かる）
+       #pad span / .on … コントローラの入力確認（押している間だけ光る）
+   ========================================================== */
+
+/* ---- 色などの共通値（本番の画面と同じ） ---- */
+:root {
+  --bg: #0f2a44; /* 画面の紺色 */
+  --crd: #000; /* カードの黒 */
+  --org: #f08030; /* 見出しのオレンジ */
+  --red: #e53935; /* 注意（alert との比較ボタン） */
+  --mut: #9aa7b4; /* 補助的なグレー */
+  --yel: #ffd54f; /* 光ったときの色 */
+}
+
+/* ---- 16:9 の画面を中央に置く ---- */
+html {
+  font-size: min(1vw, calc(100vh * 16 / 9 / 100));
+  height: 100%;
+  background: #000; /* 16:9 の外側は黒 */
+  display: grid;
+  place-items: center;
+}
+
+body {
+  box-sizing: border-box;
+  position: relative; /* 通知の絶対配置の基準 */
+  width: 100rem; /* 16 : 9 */
+  height: 56.25rem;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: #fff;
+  font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  font-size: 1.6rem;
+}
+
+/* ---- 見出し ---- */
+h1 {
+  margin: 0;
+  padding: 2rem 3rem 1rem;
+  font-size: 2.6rem;
+}
+h2 {
+  margin: 0 0 1rem;
+  color: var(--org);
+  font-size: 1.8rem;
+}
+
+/* ---- 中段: 左右2枚のカード ---- */
+main {
+  display: flex;
+  gap: 2rem;
+  padding: 0 3rem;
+}
+section {
+  box-sizing: border-box;
+  padding: 1.6rem;
+  background: var(--crd);
+  border: 0.15rem solid var(--mut);
+  border-radius: 1.2rem;
+}
+
+/* ---- 左: 通知を出すボタン ---- */
+#ops {
+  width: 44rem;
+}
+#ops button {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.8rem;
+  padding: 0.9rem 1.2rem;
+  font-family: inherit;
+  font-size: 1.5rem;
+  text-align: left;
+  color: #123;
+  background: #fff;
+  border: 0;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+/* alert との比較用（押すと画面が止まるボタン） */
+#ops button.warn {
+  color: #fff;
+  background: var(--red);
+}
+
+/* ---- 右: 画面が止まっていないかの確認 ---- */
+#live {
+  flex: 1;
+}
+#live p {
+  margin: 0 0 0.8rem;
+}
+#live b {
+  color: var(--yel);
+  font-size: 2.2rem;
+}
+#live button {
+  padding: 0.7rem 1.4rem;
+  font-family: inherit;
+  font-size: 1.5rem;
+  color: #123;
+  background: #fff;
+  border: 0;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+/* JSで回す四角。止まったら一目で分かる */
+#spin {
+  width: 6rem;
+  height: 6rem;
+  margin: 1.5rem 0;
+  background: var(--yel);
+  border-radius: 0.6rem;
+}
+
+/* ---- 下: コントローラの入力確認（1台目のみ） ---- */
+#pad {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0 3rem;
+  margin-top: 1.5rem;
+}
+#pad span {
+  padding: 0.45rem 0.9rem;
+  font-size: 1.4rem;
+  border: 0.1rem solid var(--mut);
+  border-radius: 0.4rem;
+  opacity: 0.3; /* 押していないときは暗い */
+}
+#pad span.on {
+  opacity: 1; /* 押している間は明るい */
+  color: #000;
+  background: var(--yel);
+  border-color: var(--yel);
+}
+
+/* ---- 説明文 ---- */
+.note {
+  padding: 0 3rem;
+  margin-top: 1.2rem;
+  font-size: 1.3rem;
+  line-height: 1.6;
+  color: var(--mut);
+}
+.note b {
+  color: #fff;
+}

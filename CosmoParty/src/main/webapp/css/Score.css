@@ -1,0 +1,367 @@
+/* ==========================================================
+   Score.css  ハイスコア画面
+   ・元は Score.jsp の中に <style> で書かれていたものを外に出した
+   ・カーソルは baseMove.js が動かすブラウザのフォーカスそのもの。
+     見た目はこのファイルの :focus に書く（:focus-visible は使わない。
+     コントローラからの focus() は :focus-visible に当たらないため）
+   ・並び … HTMLの順番は カーソルが回る順（ゲーム → 難易度 → 戻る）。
+     見た目の配置は grid で作るので、HTMLの順番と画面の位置は別もの
+   ========================================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --cur: #ff2b3a; /* カーソルがある項目の枠（赤） */
+  --sel: #ff803c; /* 選ばれているものの枠（オレンジ） */
+  --bw: 5px; /* 枠の太さ。カーソルが無いときは透明で同じ太さを取っておく
+                （太さが変わると中の文字がずれるため） */
+}
+
+body {
+  margin: 0;
+  width: 100vw;
+  height: 100vh;
+
+  background-color: #f5f5f5;
+
+  font-family: "Meiryo", "Yu Gothic", sans-serif;
+}
+
+/* ==========================================================
+   ■ 画面全体の配置
+   ========================================================== */
+
+.score-screen {
+  width: 100vw;
+  height: 100vh;
+
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas:
+    "games title"
+    "games lv"
+    "games rank"
+    "back  rank";
+
+  background-color: #102b43;
+  border: 3px solid #000;
+
+  color: white;
+}
+
+/* ==========================================================
+   ■ ゲーム一覧（左上）
+   ========================================================== */
+
+.game-list {
+  grid-area: games;
+
+  padding: 35px 35px 0;
+  border-right: 1px solid #ccc;
+
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.game-btn {
+  width: 100%;
+  height: 60px;
+
+  background-color: #fff;
+  color: #102b43;
+  border: var(--bw) solid transparent;
+  border-radius: 10px;
+
+  font-size: 22px;
+  font-weight: bold;
+
+  cursor: pointer;
+}
+
+/* 選ばれているゲーム（カーソルが難易度に移っても分かるように残す） */
+.game-btn.sel {
+  border-color: var(--sel);
+}
+
+/* ==========================================================
+   ■ 戻る（左下）
+   ========================================================== */
+
+.back-area {
+  grid-area: back;
+
+  padding: 0 35px 35px;
+  border-right: 1px solid #ccc;
+
+  /* 戻るボタンの右に操作ガイドを置く（下ぞろえ） */
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+/* 操作ガイド。カーソルがどちら側にあっても読めるよう、暗くしない */
+.guide {
+  margin: 0;
+
+  font-size: 14px;
+  line-height: 1.7;
+  color: #a5a8c3;
+  white-space: nowrap;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 140px;
+  height: 55px;
+
+  background-color: #fff;
+  color: #102b43;
+  border: var(--bw) solid transparent;
+  border-radius: 10px;
+
+  font-size: 22px;
+  font-weight: bold;
+  text-decoration: none;
+
+  cursor: pointer;
+}
+
+/* ==========================================================
+   ■ 見出し（右上）
+   ========================================================== */
+
+.score-title {
+  grid-area: title;
+
+  height: 70px;
+  margin: 35px 35px 20px;
+
+  text-align: center;
+  font-size: 35px;
+  font-weight: bold;
+
+  border-bottom: 1px solid #ccc;
+}
+
+/* ==========================================================
+   ■ 難易度（右）
+   まとまりごと1項目。←→ で選び直す（中身はラジオ）
+   ========================================================== */
+
+.lv-list {
+  grid-area: lv;
+
+  margin: 0 35px 25px;
+  padding: 5px;
+  border: var(--bw) solid transparent;
+  border-radius: 14px;
+
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+/* ラジオ本体は隠して、文字の方を押せるようにする */
+.lv-opt {
+  flex: 1;
+}
+
+.lv-opt input {
+  display: none;
+}
+
+.lv-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  height: 55px;
+
+  background-color: #fff;
+  color: #102b43;
+  border: 3px solid transparent;
+  border-radius: 10px;
+
+  font-size: 22px;
+  font-weight: bold;
+
+  cursor: pointer;
+}
+
+/* 選ばれている難易度 */
+.lv-opt input:checked + .lv-name {
+  border-color: var(--sel);
+}
+
+/* ==========================================================
+   ■ ランキング（右下）
+   ========================================================== */
+
+.rank-area {
+  grid-area: rank;
+
+  margin: 0 35px 35px;
+  min-width: 0;
+}
+
+/* ゲーム×難易度ごとに1つ。表示中のものだけ出す */
+.rank-box {
+  display: none;
+}
+
+.rank-box.on {
+  display: block;
+}
+
+.rank-tbl {
+  width: 100%;
+
+  border-collapse: collapse;
+  table-layout: fixed;
+
+  text-align: center;
+  font-size: 22px;
+}
+
+.rank-tbl th {
+  height: 60px;
+  padding: 15px 5px;
+
+  color: #ff803c;
+  font-weight: bold;
+
+  border-bottom: 1px solid #888;
+}
+
+.rank-tbl td {
+  height: auto;
+  padding: 8px 5px;
+
+  color: #ddd;
+}
+
+/* 列の区切り */
+.rank-tbl th:not(:last-child),
+.rank-tbl td:not(:last-child) {
+  border-right: 1px solid #aaa;
+}
+
+/* 列の幅（順位 / ユーザ名 / Score / 日付） */
+.rank-tbl th:first-child,
+.rank-tbl td:first-child {
+  width: 18%;
+}
+
+.rank-tbl th:nth-child(2),
+.rank-tbl td:nth-child(2) {
+  width: 27%;
+}
+
+.rank-tbl th:nth-child(3),
+.rank-tbl td:nth-child(3) {
+  width: 24%;
+}
+
+.rank-tbl th:nth-child(4),
+.rank-tbl td:nth-child(4) {
+  width: 31%;
+}
+
+/* まだ記録が無いとき（枠はそのまま出して、上に文を出す） */
+.no-rec {
+  margin: 20px 0 0;
+
+  text-align: center;
+  font-size: 20px;
+  color: #a5a8c3;
+}
+
+/* ==========================================================
+   ■ カーソル（baseMove.js が動かすフォーカス）
+   ========================================================== */
+
+.game-btn:focus,
+.back-btn:focus,
+.lv-list:focus {
+  outline: none; /* 既定の枠は消して、自前の赤枠にそろえる */
+  border-color: var(--cur);
+}
+
+/* ==========================================================
+   ■ 操作していない側を薄暗くする
+   どちら側にカーソルがあるかは Score.js が .score-screen に付ける
+   ※ .guide（操作ガイド）は対象に入れない。読めないと意味がないため
+   ========================================================== */
+
+.game-list,
+.back-btn,
+.score-title,
+.lv-list,
+.rank-area {
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+
+.score-screen.on-left .score-title,
+.score-screen.on-left .lv-list,
+.score-screen.on-left .rank-area {
+  opacity: 0.4;
+}
+
+.score-screen.on-right .game-list,
+.score-screen.on-right .back-btn {
+  opacity: 0.4;
+}
+
+/* ==========================================================
+   ■ 小さい画面向け
+   ========================================================== */
+
+@media screen and (max-width: 620px) {
+  .score-screen {
+    height: auto;
+    min-height: 342px;
+
+    grid-template-columns: 175px 1fr;
+  }
+
+  .game-list {
+    padding: 10px 10px 0;
+  }
+
+  .back-area {
+    padding: 0 10px 10px;
+
+    /* 幅が足りないので、ガイドはボタンの下に回す */
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .guide {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .score-title {
+    margin: 15px 10px 10px;
+    font-size: 19px;
+  }
+
+  .lv-list,
+  .rank-area {
+    margin-left: 10px;
+    margin-right: 10px;
+  }
+
+  .rank-tbl {
+    font-size: 11px;
+  }
+}
