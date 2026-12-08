@@ -9,6 +9,8 @@
             <%-- CSSは contextPath から絶対で指す。
                  相対のままだと、別のURLから開いたときに外れる --%>
             <link rel="stylesheet" href="${pageContext.request.contextPath}/css/Set.css">
+            <%-- ボタンの色味は全画面共通。画面のCSSより後ろで読むこと --%>
+            <link rel="stylesheet" href="${pageContext.request.contextPath}/css/button.css">
             <script defer type="module"
                 src="${pageContext.request.contextPath}/js/Set.js"></script>
             <title>設定</title>

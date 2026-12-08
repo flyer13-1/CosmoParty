@@ -1,0 +1,153 @@
+@charset "UTF-8";
+
+/* ==========================================================
+   button.css  ボタンの色味（全画面共通）
+
+   ・タイトル画面のボタンに合わせて、どの画面でも同じ見た目にするための
+     ファイル。画面ごとにバラバラだと、背景画像を敷いたときに浮く
+   ・決めているのは「色」だけ。大きさ・位置・並べ方は画面ごとのCSSのまま
+     （幅や余白はここに書かない）
+   ・各画面のCSSより後ろで読み込むこと。
+     <link … /css/Score.css>
+     <link … /css/button.css>   ← こちらが後
+     同じ強さの指定どうしは後に書いた方が勝つので、この順でないと効かない
+   ・タイトル画面（#menu button）はこのファイルより強い指定なので、
+     Title.css の方がそのまま使われる（見た目は同じ）
+
+   【色】
+     ふだん   … 紺の半透明（背景の絵がうっすら透ける）＋白い細枠
+     カーソル … オレンジで塗る（マウスを乗せたときと同じ）
+     押した   … 少し縮む
+     押せない … 薄くする
+
+   【入っていないもの】
+     .mode-card … モード選択の大きなカード。ボタンというより札なので外して
+                  いる（Mode.css に !important の固定が入っていて、ここから
+                  変えられないという事情もある）
+   ========================================================== */
+
+/* ふだんの見た目 */
+.footer-button,
+.difficulty-button,
+.gameBtn,
+.backBtn,
+.popupBtn,
+.difficultyBtn,
+.startBtn,
+.game-btn,
+.back-btn,
+.lv-name,
+.register-btn,
+.back-link,
+.next-button,
+.atk,
+.count,
+.lang-btn,
+#backBtn,
+main button {
+    background-color: rgba(16, 42, 67, 0.72);
+    color: #ffffff;
+
+    border: 2px solid #ffffff;
+    border-radius: 12px;
+
+    font-family: inherit;
+    font-weight: bold;
+
+    text-decoration: none; /* aタグのときの下線を消す */
+
+    cursor: pointer;
+    transition: background-color 0.15s, transform 0.1s;
+}
+
+/* マウスを乗せたとき／カーソル（＝フォーカス）があるとき。
+   どちらも同じ見た目にする（コントローラとマウスで差を付けない） */
+.footer-button:hover,
+.difficulty-button:hover,
+.gameBtn:hover,
+.backBtn:hover,
+.popupBtn:hover,
+.difficultyBtn:hover,
+.startBtn:hover,
+.game-btn:hover,
+.back-btn:hover,
+.lv-opt:hover .lv-name,
+.register-btn:hover,
+.back-link:hover,
+.next-button:hover,
+.atk:hover,
+.count:hover,
+.lang-btn:hover,
+#backBtn:hover,
+main button:hover,
+
+.footer-button:focus,
+.difficulty-button:focus,
+.gameBtn:focus,
+.backBtn:focus,
+.popupBtn:focus,
+.difficultyBtn:focus,
+.startBtn:focus,
+.game-btn:focus,
+.back-btn:focus,
+.register-btn:focus,
+.back-link:focus,
+.next-button:focus,
+.atk:focus,
+.count:focus,
+.lang-btn:focus,
+#backBtn:focus,
+main button:focus {
+    background-color: rgba(239, 118, 46, 0.85);
+    color: #ffffff;
+
+    outline: none;
+}
+
+/* 押している間 */
+.footer-button:active,
+.gameBtn:active,
+.backBtn:active,
+.popupBtn:active,
+.game-btn:active,
+.back-btn:active,
+.register-btn:active,
+.next-button:active,
+.atk:active,
+.count:active,
+.lang-btn:active,
+#backBtn:active,
+main button:active {
+    transform: scale(0.97);
+}
+
+/* 押せないもの（まだ作っていないゲームなど） */
+.gameBtn:disabled,
+.popupBtn:disabled,
+.startBtn:disabled,
+.game-btn:disabled,
+.atk:disabled,
+.count:disabled,
+.lang-btn:disabled,
+main button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+
+    transform: none;
+}
+
+/* 「選んである」もの。カーソルが別の所へ移っても分かるように、枠だけ
+   オレンジにして残す（塗りはカーソルの印なので、ここでは使わない） */
+.game-btn.sel,
+.difficultyBtn.chosen,
+.difficulty-button.selected,
+.lv-opt input:checked + .lv-name {
+    border-color: #ef762e;
+}
+
+/* スコア画面の難易度は、まとまりにカーソルが来て ←→ で選び直す作り。
+   カーソルがある間は、選ばれている方を塗る */
+.lv-list:focus .lv-opt input:checked + .lv-name {
+    background-color: rgba(239, 118, 46, 0.85);
+    color: #ffffff;
+}

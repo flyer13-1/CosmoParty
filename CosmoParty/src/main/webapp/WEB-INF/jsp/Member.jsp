@@ -7,6 +7,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet"
           href="${pageContext.request.contextPath}/css/Member.css" />
+    <%-- ボタンの色味は全画面共通。画面のCSSより後ろで読むこと --%>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/button.css">
     <script defer type="module"
             src="${pageContext.request.contextPath}/js/gamepadAPI.js"></script>
     <script defer type="module"
