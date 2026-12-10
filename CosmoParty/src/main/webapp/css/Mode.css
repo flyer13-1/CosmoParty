@@ -277,11 +277,15 @@ h1 {
 }
 
 /* カーソル（baseMove.js が動かすフォーカス） */
+/* カーソルは「枠」ではなく「塗り」。タイトル画面と同じ出し方にそろえてある
+   （枠だけだと、どれを選んでいるか分かりにくかったため） */
 .mode-card:focus,
 .difficulty-button:focus,
 .footer-button:focus {
-    outline: 4px solid #ffd166;
-    outline-offset: 3px;
+    background-color: #EF762E;
+    color: #FFFFFF;
+
+    outline: none;
 }
 
 /* サーブレットが入れた文の枠。baseMove.js が通知に流して空にするので、
@@ -313,4 +317,25 @@ h1 {
     line-height: 1.6;
     color: #d0dce5;
     text-align: left;
+}
+/* ==========================================================
+   ■ 背景画像
+   ・パスは「このCSSから見た相対」。css/ の1つ上が webapp なので ../img/ で届く
+     （CSSでは ${pageContext…} が使えないため、相対で書く）
+   ・cover    … 縦横比を保ったまま覆う。はみ出した分は切る
+   ・center   … 切るときに真ん中を残す
+   ・fixed    … 中身が動いても背景は動かさない
+   ・1枚目の linear-gradient … 元の画面の色を薄くかぶせる膜。
+     画像の上に直接文字を置くと読めないので、暗さをそろえている
+   ・background-color は残してある（画像が出るまでと、読めなかったとき用）
+   ========================================================== */
+.mode-container {
+    background-image:
+        linear-gradient(rgba(16, 42, 67, 0.70), rgba(16, 42, 67, 0.70)),
+        url("../img/menuBG.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
 }

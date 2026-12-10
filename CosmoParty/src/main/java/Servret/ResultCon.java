@@ -27,6 +27,10 @@ import Model.scoreBO;
  *            name1〜name4   … そのプレイヤー番号の名前（省略可）
  *                             ※ 誰がログインしているかはブラウザしか持っていない
  *                               ので送ってもらう。登録が無い名前は guest にする
+ *            col1〜col4     … そのプレイヤー番号のアバターカラー番号（省略可）
+ *                             players.color の 1〜10。0 や未送信は「色なし」で、
+ *                             画面はP番号どおりの色で出す。アバター画像を
+ *                             選ぶためだけに使い、DBには入れない
  *            game           … game.id（省略可）。点を送るゲームは必ず送る
  * doGet  … 結果なしで画面だけ出す（直接開いたときの確認用）
  *
@@ -49,6 +53,13 @@ public class ResultCon extends HttpServlet {
 
 	/** 受け取る順位・点数の数（最大人数） */
 	private static final int MAX = 4;
+
+	/** 名前の長さの上限（players.name が VARCHAR(30) なので合わせる） */
+	private static final int NMMX = 30;
+
+	/** アバターカラー番号の範囲（players.color は init.sql で 1〜10） */
+	private static final int CLMN = 1;
+	private static final int CLMX = 10;
 
 	@Override
 	protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -95,8 +106,24 @@ public class ResultCon extends HttpServlet {
 		String[] names = new String[MAX + 1];
 
 		for (int p = 1; p <= MAX; p++) {
-			names[p] = request.getParameter("name" + p);
+			names[p] = name(request.getParameter("name" + p));
 		}
+
+		// 画面にも「1P：名前」の形で出す。
+		// ここに入るのはブラウザから来た文字なので、JSP 側で esc() を通すこと
+		request.setAttribute("names", names);
+
+		// アバターカラー番号を受け取る（点数・名前と同じくP番号で引く形）。
+		// 登録のときに選んだ色で、img/◯◯Ava.png を選ぶのに使う。
+		// 範囲の外（ゲスト・未送信・書き換え）は null にして、画面は
+		// P番号どおりの色で出す。DBには入れないので、ここで確かめるだけでよい
+		Integer[] cols = new Integer[MAX + 1];
+
+		for (int p = 1; p <= MAX; p++) {
+			cols[p] = num(request.getParameter("col" + p), CLMN, CLMX);
+		}
+
+		request.setAttribute("cols", cols);
 
 		request.setAttribute("rankings", rankings);
 		if (has) {
@@ -172,6 +199,29 @@ public class ResultCon extends HttpServlet {
 		String forwardPath = "WEB-INF/jsp/Result.jsp";
 		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);
 		dispatcher.forward(request, response);
+	}
+
+	/**
+	 * 画面から来た名前を整える。空や長すぎるものは画面を崩すので、ここで切る。
+	 *
+	 * ・前後の空白は落とす
+	 * ・空なら null（名前を出さない）
+	 * ・players.name は30文字までなので、それより長いものは切る
+	 *
+	 * ※ ここでは HTML の記号を落としていない。出すときに JSP の esc() を通すこと。
+	 */
+	private String name(String s) {
+		if (s == null) {
+			return null;
+		}
+
+		String t = s.trim();
+
+		if (t.isEmpty()) {
+			return null;
+		}
+
+		return (t.length() > NMMX) ? t.substring(0, NMMX) : t;
 	}
 
 	/**

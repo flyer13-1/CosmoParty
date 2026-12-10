@@ -10,6 +10,8 @@
 <title>プレイヤー登録</title>
 
    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/SignUp.css">
+   <%-- ボタンの色味は全画面共通。画面のCSSより後ろで読むこと --%>
+   <link rel="stylesheet" href="${pageContext.request.contextPath}/css/button.css">
    <script defer type="module" src="${pageContext.request.contextPath}/js/SignUp.js"></script>
 </head>
 
@@ -22,6 +24,16 @@
 	    data-fwd-msg  … サーブレットが入れた文の枠。baseMove.js が通知に流して空にする
 	-->
 	<main class="register-container">
+
+		<%-- 左：背景の転送ポットの上にアバターを立たせる。
+		     中身（選んだ色の画像）は SignUp.js が入れ替える --%>
+		<div class="ava-stage">
+			<img id="avaView" class="ava-view" alt="選んだ色のアバター" hidden>
+		</div>
+
+		<%-- 右：入力 --%>
+		<div class="form-side">
+
 		<h1>プレイヤー登録</h1>
 		<p>コントローラーの場合、矢印キーで選択し、Aボタンで決定します。</p>
 
@@ -75,42 +87,66 @@
 
 				<label>アバターカラー</label>
 
-				<!-- まとまりごと1項目として扱う（←→ で色を選ぶ） -->
+				<%--
+				  まとまりごと1項目として扱う（←→ で色を選ぶ）
+
+				  value   … players.color に入る番号（1〜10）
+				  data-ava… その番号のアバター画像。SignUp.js が右の見本に出す
+				  --avatar-color … 丸の色。画像から測った実際の色を入れてある
+				                   （丸と絵の色が食い違わないように）
+
+				  番号と画像と色の対応はここが大元。増やすときは img に画像を
+				  足して、ここに1行足す（DBの color は 1〜10 の想定）
+				--%>
 				<div class="color-list" data-fwd>
 
 					<label class="color-option"> <input type="radio"
-						name="color" value="1" required> <span
-						class="color-circle" style="--avatar-color: #ff626c;"></span>
+						name="color" value="1" required
+						data-ava="${pageContext.request.contextPath}/img/redAva.png">
+						<span class="color-circle" style="--avatar-color: #da290d;"></span>
 					</label> <label class="color-option"> <input type="radio"
-						name="color" value="2"> <span class="color-circle"
-						style="--avatar-color: #ff914d;"></span>
+						name="color" value="2"
+						data-ava="${pageContext.request.contextPath}/img/orengeAva.png">
+						<span class="color-circle" style="--avatar-color: #f9820e;"></span>
 					</label> <label class="color-option"> <input type="radio"
-						name="color" value="3"> <span class="color-circle"
-						style="--avatar-color: #ffd43b;"></span>
+						name="color" value="3"
+						data-ava="${pageContext.request.contextPath}/img/yellowAva.png">
+						<span class="color-circle" style="--avatar-color: #fbd60b;"></span>
 					</label> <label class="color-option"> <input type="radio"
-						name="color" value="4"> <span class="color-circle"
-						style="--avatar-color: #a9e34b;"></span>
+						name="color" value="4"
+						data-ava="${pageContext.request.contextPath}/img/limeGreenAva.png">
+						<span class="color-circle" style="--avatar-color: #b2ca0d;"></span>
 					</label> <label class="color-option"> <input type="radio"
-						name="color" value="5"> <span class="color-circle"
-						style="--avatar-color: #69db7c;"></span>
+						name="color" value="5"
+						data-ava="${pageContext.request.contextPath}/img/greenAva.png">
+						<span class="color-circle" style="--avatar-color: #8fca15;"></span>
 					</label> <label class="color-option"> <input type="radio"
-						name="color" value="6"> <span class="color-circle"
-						style="--avatar-color: #38d9a9;"></span>
+						name="color" value="6"
+						data-ava="${pageContext.request.contextPath}/img/emeraldGreenAva.png">
+						<span class="color-circle" style="--avatar-color: #14bb62;"></span>
 					</label> <label class="color-option"> <input type="radio"
-						name="color" value="7"> <span class="color-circle"
-						style="--avatar-color: #66d9ff;"></span>
+						name="color" value="7"
+						data-ava="${pageContext.request.contextPath}/img/emeraldAva.png">
+						<span class="color-circle" style="--avatar-color: #13c9a6;"></span>
 					</label> <label class="color-option"> <input type="radio"
-						name="color" value="8"> <span class="color-circle"
-						style="--avatar-color: #5c7cfa;"></span>
+						name="color" value="8"
+						data-ava="${pageContext.request.contextPath}/img/blueAva.png">
+						<span class="color-circle" style="--avatar-color: #1d5daf;"></span>
 					</label> <label class="color-option"> <input type="radio"
-						name="color" value="9"> <span class="color-circle"
-						style="--avatar-color: #9775fa;"></span>
+						name="color" value="9"
+						data-ava="${pageContext.request.contextPath}/img/purpleAva.png">
+						<span class="color-circle" style="--avatar-color: #7822cb;"></span>
 					</label> <label class="color-option"> <input type="radio"
-						name="color" value="10"> <span class="color-circle"
-						style="--avatar-color: #f065c2;"></span>
+						name="color" value="10"
+						data-ava="${pageContext.request.contextPath}/img/pinkAva.png">
+						<span class="color-circle" style="--avatar-color: #f2439f;"></span>
 					</label>
 
 				</div>
+
+				<%-- 選んだ色のアバターは、この画面の左側（.ava-stage）に出る。
+				     画像は1枚ずつしか読まないので、10枚まとめて読む形にはしない
+				     （1枚1MB前後あるため） --%>
 
 				<p class="error-message" data-fwd-msg>${colorError}</p>
 
@@ -139,6 +175,8 @@
 				class="back-link" data-fwd data-fwd-back> ← 戻る </a>
 
 		</div>
+
+		</div><%-- /.form-side --%>
 
 	</main>
 

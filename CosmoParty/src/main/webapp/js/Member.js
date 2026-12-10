@@ -343,9 +343,11 @@ function hldBak() {
 }
 
 /* ---- イベントリスナ ---- */
-// 戻る: ログイン中なら人数選択へ。人数選択からは前の画面へ
+// 戻る: ログイン中なら人数選択へ。人数選択からはタイトルへ
+// （行き先は JSP が data-to に入れている。入っていなければ前の画面へ）
 bak.addEventListener("click", () => {
   if (pha === "lgin") toCnt();
+  else if (bak.dataset.to) location.href = bak.dataset.to;
   else history.back();
 });
 

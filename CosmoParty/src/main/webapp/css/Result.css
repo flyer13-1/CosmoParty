@@ -87,7 +87,14 @@ body {
     margin-top: 8px;
 }
 
-/* アバターの色 */
+/* 登録のときに選んだ色のアバター画像（img/◯◯Ava.png）。
+   画像は透過してあるので枠も背景も付けない。
+   縦横の比は崩さずに .avatar の枠に収める */
+.avatar-img {
+    object-fit: contain;
+}
+
+/* アバターの色（色が分からない人だけ、この塗りで出す） */
 .avatar-blue .avatar-head,
 .avatar-blue .avatar-body {
     background-color: #176483;
@@ -198,30 +205,101 @@ body {
    :focus-visible は使わない（js からの focus() が当たらないため）。
    他の画面（Mode / ゲーム選択）と同じ見た目にそろえてある */
 .next-button:focus {
-    outline: 4px solid #ffd166;
-    outline-offset: 3px;
+    background-color: #EF762E;
+    color: #FFFFFF;
+
+    outline: none;
 }
 
 /* ==========================================================
-   ■ 1人ぶんの枠の幅
-   ・前は .player が flex:1 だけだったので、枠の幅が人数で決まっていた。
-     1人で遊ぶと枠＝画面の幅になり、「1P」の白い帯（.score-box）が
+   ■ 体裁（UI設計 007「スコア」に合わせる）
+   ・並びは 順位 → アバター → 「1P：名前」の帯 → 点数 の縦1列。
+     それを人数ぶん横に並べる
+   ・1人ぶんの枠には上限を付ける。前は .player が flex:1 だけで、枠の幅が
+     人数で決まっていたため、1人で遊ぶと枠＝画面の幅になり、白い帯が
      端から端まで伸びていた
    ・.score-box と .score-num は枠に対して width:100% なので、枠の幅さえ
      決めれば中身はその中に収まる
-   ・人数が増えたときは枠が縮む（4人なら 200px×4 + すき間）
+   ・横の位置は元のまま（space-around）。人数が少なければ真ん中に寄る
    ========================================================== */
-.ranking-area {
-    justify-content: center;
-}
-
 .player {
-    flex: 0 1 200px;
-    max-width: 200px;
+    flex: 0 1 240px;
+    max-width: 240px;
 
     /* 枠線は連打の画面（GTap.css の .pbox）と同じ出し方にそろえてある */
-    padding: 10px;
+    padding: 14px 10px 18px;
 
     border: 2px solid #FFFFFF;
     border-radius: 12px;
+}
+
+/* 順位。画面の中で一番大きい文字にする */
+.player h2 {
+    margin: 0 0 14px;
+
+    font-size: 34px;
+}
+
+/* アバター。枠に対して大きすぎないところで止める */
+.avatar {
+    width: 130px;
+    height: 150px;
+}
+
+.avatar-head {
+    width: 54px;
+    height: 54px;
+}
+
+.avatar-body {
+    width: 84px;
+    height: 90px;
+    margin-top: 10px;
+}
+
+/* 「1P：名前」の帯。名前は30文字まで入るので、枠からはみ出さないように
+   1行に収めて、入りきらない分は … で切る */
+.score-box {
+    margin-top: 18px;
+    padding: 0 8px;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    /* flex のままだと … が出ない（切るのは中の行なので）。
+       block に戻して、中央寄せと高さの合わせ方を書き直す */
+    display: block;
+    text-align: center;
+    line-height: 40px;
+}
+
+/* 点数。帯のすぐ下に大きく出す */
+.score-num {
+    margin-top: 10px;
+
+    font-size: 30px;
+}
+
+
+/* ==========================================================
+   ■ 背景画像
+   ・パスは「このCSSから見た相対」。css/ の1つ上が webapp なので ../img/ で届く
+     （CSSでは ${pageContext…} が使えないため、相対で書く）
+   ・cover    … 縦横比を保ったまま覆う。はみ出した分は切る
+   ・center   … 切るときに真ん中を残す
+   ・fixed    … 中身が動いても背景は動かさない
+   ・1枚目の linear-gradient … 元の画面の色を薄くかぶせる膜。
+     画像の上に直接文字を置くと読めないので、暗さをそろえている
+   ・background-color は残してある（画像が出るまでと、読めなかったとき用）
+   ========================================================== */
+.result-screen {
+    background-image:
+        linear-gradient(rgba(16, 43, 67, 0.70), rgba(16, 43, 67, 0.70)),
+        url("../img/menuBG.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
 }

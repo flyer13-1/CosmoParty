@@ -71,3 +71,58 @@ body>button:last-of-type {
     border: none;
     border-radius: 8px;
 }
+
+/* ==========================================================
+   ■ カーソル表示
+   ・カーソル＝ブラウザのフォーカス（baseMove.js が focus() で動かす）
+   ・:focus-visible ではなく :focus。JSからの focus() は
+     :focus-visible に当たらないので、枠が出なくなる
+   ・border ではなく outline を使う。戻るボタンが border:none を持っていて
+     打ち消し合うのと、outline なら枠の分だけ大きさが変わらないため
+   ========================================================== */
+button:focus,
+input[type="range"]:focus {
+    outline: 4px solid #f06020;
+    outline-offset: 3px;
+}
+
+/* ==========================================================
+   ■ 操作ガイド（戻るボタンの右横）
+   ・位置の基準は body（position: relative）
+   ・left は 戻る（left:40px ＋ 中身の幅）の右に空けた位置
+   ========================================================== */
+.guide {
+    position: absolute;
+    bottom: 30px;
+    left: 240px;
+
+    width: auto;
+    margin: 0;
+
+    font-size: 20px;
+    font-weight: normal;
+    line-height: 1.5;
+    text-align: left;
+    color: rgba(255, 255, 255, 0.75);
+}
+/* ==========================================================
+   ■ 背景画像
+   ・パスは「このCSSから見た相対」。css/ の1つ上が webapp なので ../img/ で届く
+     （CSSでは ${pageContext…} が使えないため、相対で書く）
+   ・cover    … 縦横比を保ったまま覆う。はみ出した分は切る
+   ・center   … 切るときに真ん中を残す
+   ・fixed    … 中身が動いても背景は動かさない
+   ・1枚目の linear-gradient … 元の画面の色を薄くかぶせる膜。
+     画像の上に直接文字を置くと読めないので、暗さをそろえている
+   ・background-color は残してある（画像が出るまでと、読めなかったとき用）
+   ========================================================== */
+body {
+    background-image:
+        linear-gradient(rgba(13, 34, 58, 0.70), rgba(13, 34, 58, 0.70)),
+        url("../img/menuBG.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}

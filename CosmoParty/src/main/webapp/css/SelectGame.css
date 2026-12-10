@@ -271,18 +271,16 @@ body {
     flex-shrink: 0;
 }
 
-/* ボタン共通 */
+/* ボタン共通
+
+   色（紺の半透明＋白枠、カーソルでオレンジ）は button.css が持っている。
+   ここに background / color を書くと、こちらの方が強い指定になって
+   button.css が効かなくなり、白地に白文字（＝白飛び）になるので書かない。
+   ここで決めるのは文字の大きさだけ */
 
 .popupBtn {
-    border: none;
-    border-radius: 10px;
-    background: #FFFFFF;
-    color: #102B43;
-
     font-size: 20px;
-    font-weight: bold;
 
-    cursor: pointer;
     transition: 0.2s;
 }
 
@@ -293,33 +291,12 @@ body {
     transform: scale(1.03);
 }
 
-/* 難易度選択済み */
-
-.difficultyBtn.chosen {
-    background: #FFDFC9;
-}
-
-/* ゲームスタート */
-
-.startBtn {
-    background: #FF7F22;
-    color: white;
-}
-
-/* ゲームスタートが未選択のとき */
-
-.startBtn:disabled {
-    background: #777777;
-    color: #CCCCCC;
-    cursor: not-allowed;
-    opacity: 0.6;
-}
-
-/* 戻るボタン */
-
-.popupBtn:first-child {
-    background: #E5E5E5;
-}
+/* 難易度選択済み … 枠をオレンジで残す（button.css の .difficultyBtn.chosen）
+   ゲームスタート … ふだんの見た目のまま（button.css）
+   未選択で押せないとき … 薄くする（button.css の .startBtn:disabled）
+   戻る           … ふだんの見た目のまま
+   ※ 以前はここで白やグレーに塗っていたが、button.css の白文字と重なって
+     読めなくなったので外した。塗りはカーソルの印だけに使う */
 
 /* ==========================
    画面サイズ対応
@@ -363,16 +340,21 @@ body {
      どちらでも同じ見た目になる
    ========================================================== */
 
-/* カーソル（baseMove.js が動かすフォーカス） */
+/* カーソル（baseMove.js が動かすフォーカス）。
+   「枠」ではなく「塗り」にして、タイトル画面と同じ出し方にそろえてある */
 .gameBtn:focus,
 .backBtn:focus {
-    outline: 4px solid #FF7F22;
-    outline-offset: 3px;
+    background-color: #EF762E;
+    color: #FFFFFF;
+
+    outline: none;
 }
 
 .popupBtn:focus {
-    outline: none; /* 既定の枠は消して、.focused と同じ見た目にそろえる */
-    border: 4px solid #FF7F22;
+    background-color: #EF762E;
+    color: #FFFFFF;
+
+    outline: none;
     transform: scale(1.03);
 }
 
@@ -415,4 +397,26 @@ body {
     font-size: 15px;
     line-height: 1.6;
     color: #d0dce5;
+}
+
+/* ==========================================================
+   ■ 背景画像
+   ・パスは「このCSSから見た相対」。css/ の1つ上が webapp なので ../img/ で届く
+     （CSSでは ${pageContext…} が使えないため、相対で書く）
+   ・cover    … 縦横比を保ったまま覆う。はみ出した分は切る
+   ・center   … 切るときに真ん中を残す
+   ・fixed    … 中身が動いても背景は動かさない
+   ・1枚目の linear-gradient … 元の画面の色を薄くかぶせる膜。
+     画像の上に直接文字を置くと読めないので、暗さをそろえている
+   ・background-color は残してある（画像が出るまでと、読めなかったとき用）
+   ========================================================== */
+body {
+    background-image:
+        linear-gradient(rgba(7, 44, 82, 0.70), rgba(7, 44, 82, 0.70)),
+        url("../img/menuBG.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
 }

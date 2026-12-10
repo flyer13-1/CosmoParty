@@ -32,6 +32,8 @@
 <title>ゲームモード選択</title>
 
 <link rel="stylesheet" href="${pageContext.request.contextPath}/css/Mode.css?v=3">
+<%-- ボタンの色味は全画面共通。画面のCSSより後ろで読むこと --%>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/css/button.css">
 <script defer type="module" src="${pageContext.request.contextPath}/js/Mode.js"></script>
 <!-- baseMove.js / gamepadAPI.js / notice.js は Mode.js が import する -->
 </head>

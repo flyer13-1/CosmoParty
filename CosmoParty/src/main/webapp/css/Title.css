@@ -5,6 +5,29 @@ body {
     /* 横方向中央 */
     align-items: center;
     /* 縦方向中央 */
+
+    /* 背景画像を画面いっぱいに敷く。
+       ・パスは「このCSSから見た相対」。css/Title.css の1つ上がwebappなので
+         ../img/… で届く。contextPath を書かなくてよい（JSPではないので
+         ${pageContext…} は使えない）
+       ・cover … 縦横比を保ったまま画面を覆う。はみ出した分は切られる
+       ・center … 切るときに真ん中を残す
+       ・fixed … 中身が動いても背景は動かさない
+       ・background-color … 画像が出るまでと、読めなかったときの色
+       ※ ファイル名は img フォルダのとおり tilteBG.png（title ではない） */
+    margin: 0;
+    min-height: 100vh;
+
+    background-color: #00113a;
+    background-image: url("../img/tilteBG.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+
+    /* 背景が暗いので文字は白。背景の明るい所でも読めるように影を付ける */
+    color: #FFFFFF;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
 h1 {
@@ -29,11 +52,61 @@ h1 {
 
 }
 
+/* ボタンを包んでいる a タグ。
+   中身はボタンだけだが、タグの前後の改行が「リンクの文字」として扱われ、
+   青い下線になって見えていた。リンクらしさを全部消す
+   （押す受け口はボタン側なので、a は行き先を持っているだけでよい） */
+#menu a {
+    display: block;
+
+    color: inherit;
+    text-decoration: none;
+}
+
+/* メニューのボタン。
+   素のボタンのままだと背景画像から浮くので、他の画面（モード選択・ゲーム選択）
+   と同じ出し方にそろえる。白い細枠＋角丸＋中は暗い半透明。
+   ・半透明にしているのは、後ろの背景画像をうっすら見せるため
+   ・文字の影は body から受け継ぐとにじむので切る */
 #menu button {
     display: block;
-    width: 200px;
-    margin: 10px 0;
-    font-size: 32px;
+    width: 260px;
+    margin: 14px 0;
+    padding: 10px 16px;
+
+    background-color: rgba(16, 42, 67, 0.72);
+    color: #ffffff;
+
+    border: 2px solid #ffffff;
+    border-radius: 12px;
+
+    font-size: 28px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    font-family: inherit;
+    text-shadow: none;
+
+    cursor: pointer;
+    transition: background-color 0.15s, transform 0.1s;
+}
+
+/* マウスを乗せたとき */
+#menu button:hover {
+    background-color: rgba(239, 118, 46, 0.85);
+}
+
+/* 押している間 */
+#menu button:active {
+    transform: scale(0.97);
+}
+
+/* カーソル（＝ブラウザのフォーカス）。コントローラで選んでいる項目。
+   マウスを乗せたときとまったく同じ見た目にする。枠だけだと「選ばれている」
+   のが分かりにくかったため、ボタン全体をオレンジで塗る。
+   :focus-visible は使わない（js からの focus() が当たらないため） */
+#menu button:focus {
+    background-color: rgba(239, 118, 46, 0.85);
+    outline: none;
 }
 
 #start {

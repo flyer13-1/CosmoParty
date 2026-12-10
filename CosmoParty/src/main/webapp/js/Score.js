@@ -8,6 +8,8 @@
      ゲーム一覧（game）… ↑↓ でゲームを選び、A で決定 → 難易度へ移る
                           B でタイトルへ戻る（baseMove の data-fwd-back）
      難易度（lv）      … ←→ で難易度を選ぶ（選んだ瞬間に表が変わる）
+                          ↑↓ でランキングの表を動かす（表にはカーソルが
+                          入らないので、ここで動かせるようにしている）
                           B でゲーム一覧へ戻る
    ・段階ごとに baseMove.set() の対象を入れ替えて、カーソルが回る範囲を
      その段階の項目だけに絞っている（ゲームを選んでいる間は難易度へ飛ばない）
@@ -33,6 +35,7 @@ const gBtns = document.querySelectorAll(".game-btn"); // ゲームのボタン
 const lvLst = document.querySelector(".lv-list"); // 難易度のまとまり
 const lvRds = document.querySelectorAll('input[name="lv"]'); // 難易度のラジオ
 const boxes = document.querySelectorAll(".rank-box"); // ゲーム×難易度ごとの表
+const rank = document.querySelector(".rank-area"); // 表を入れている枠（スクロールする）
 
 /* ---- 変数・定数宣言 ---- */
 const SELG = ".game-btn, .back-btn"; // ゲームを選んでいる間、カーソルが回る項目
@@ -45,6 +48,10 @@ const ON = "on"; // 表示中の表に付ける class
 const SEL = "sel"; // 決定したゲームに付ける class
 const LFT = "on-left"; // カーソルが左側（ゲーム・戻る）にある
 const RGT = "on-right"; // カーソルが右側（難易度）にある
+
+const UP = 12; // ↑（baseMove.js と同じ番号）
+const DW = 13; // ↓
+const ROLL = 70; // ↑↓ 1回で表を動かす高さ（1行ぶん）
 
 let gid = ""; // 決定したゲームID（文字列のまま使う）
 let pha = PHG; // 今の段階
@@ -202,7 +209,23 @@ lvRds.forEach((r) => r.addEventListener("change", show));
 function loop() {
   GP.poll(); // 1.
   BM.stp(); // 2.
-  requestAnimationFrame(loop); // 3.
+  roll(); // 3.
+  requestAnimationFrame(loop); // 4.
+}
+
+/* ----------------------------------------------------------
+   roll(): 難易度にカーソルがある間、↑↓ でランキングの表を動かす
+   ・10件あると画面に入りきらないが、表の中にはカーソルが入らないので、
+     マウスのホイールが無いと下まで見られなかった
+   ・難易度の段階はカーソルの対象が .lv-list 1つだけで、↑↓ では
+     カーソルが動かない（行き先が無い）。そこを借りている
+   ・ゲーム一覧の段階では ↑↓ はカーソル移動なので、何もしない
+   ---------------------------------------------------------- */
+function roll() {
+  if (pha !== PHL || rank === null) return;
+
+  if (GP.anyDn(UP)) rank.scrollTop -= ROLL;
+  if (GP.anyDn(DW)) rank.scrollTop += ROLL;
 }
 
 /* ==========================================================

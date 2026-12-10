@@ -7,6 +7,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet"
           href="${pageContext.request.contextPath}/css/Member.css" />
+    <%-- ボタンの色味は全画面共通。画面のCSSより後ろで読むこと --%>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/button.css">
     <script defer type="module"
             src="${pageContext.request.contextPath}/js/gamepadAPI.js"></script>
     <script defer type="module"
@@ -113,7 +115,11 @@
         <!-- 入力確認のボタン列は Member.js が各P分を作る（.player と同じ区切り） -->
         <section id="connectPad"></section>
 
-        <button id="backBtn" data-fwd data-fwd-back>戻る</button>
+        <!-- 戻る。data-to が行き先（この画面の前はタイトル）。
+             ログイン中は画面を出ずに人数選択へ戻すので、その判断は Member.js。
+             モジュールからは contextPath が読めないので属性で渡している -->
+        <button id="backBtn" data-fwd data-fwd-back
+          data-to="${pageContext.request.contextPath}/TitleCon">戻る</button>
 
         <!-- B長押しの進捗（戻るボタンの上に出る円ゲージ）
              ・ログイン中は単一カーソルを使わないので、B の長押しを戻るに使う

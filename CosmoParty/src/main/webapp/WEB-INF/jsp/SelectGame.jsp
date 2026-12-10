@@ -32,6 +32,8 @@
 <title>ゲーム選択</title>
 
 <link rel="stylesheet" href="${pageContext.request.contextPath}/css/SelectGame.css?v=2">
+<%-- ボタンの色味は全画面共通。画面のCSSより後ろで読むこと --%>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/css/button.css">
 <script defer type="module" src="${pageContext.request.contextPath}/js/SelectGame.js"></script>
 <!-- baseMove.js / gamepadAPI.js / notice.js は SelectGame.js が import する -->
 </head>

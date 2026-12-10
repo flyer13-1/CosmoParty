@@ -11,6 +11,8 @@ pageEncoding="UTF-8"%>
       rel="stylesheet"
       href="${pageContext.request.contextPath}/css/Rand.css"
     />
+    <%-- ボタンの色味は全画面共通。画面のCSSより後ろで読むこと --%>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/button.css">
     <script src="${pageContext.request.contextPath}/js/Rand.js"></script>
   </head>
   <body>

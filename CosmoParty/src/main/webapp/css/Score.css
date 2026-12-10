@@ -13,7 +13,7 @@
 }
 
 :root {
-  --cur: #ff2b3a; /* カーソルがある項目の枠（赤） */
+  --cur: #ef762e; /* カーソルがある項目の塗り（オレンジ）。タイトル画面と同じ */
   --sel: #ff803c; /* 選ばれているものの枠（オレンジ） */
   --bw: 5px; /* 枠の太さ。カーソルが無いときは透明で同じ太さを取っておく
                 （太さが変わると中の文字がずれるため） */
@@ -23,6 +23,8 @@ body {
   margin: 0;
   width: 100vw;
   height: 100vh;
+
+  overflow: hidden; /* ページ自体はスクロールさせない */
 
   background-color: #f5f5f5;
 
@@ -36,6 +38,11 @@ body {
 .score-screen {
   width: 100vw;
   height: 100vh;
+
+  /* 画面の外には出さない。はみ出す分はランキングの枠の中でスクロールさせる
+     （.rank-area を参照）。これが無いと画面ごとスクロールして、
+     ゲーム一覧や戻るまで流れていってしまう */
+  overflow: hidden;
 
   display: grid;
   grid-template-columns: 30% 1fr;
@@ -209,6 +216,36 @@ body {
 
   margin: 0 35px 35px;
   min-width: 0;
+
+  /* 10件あると画面に入りきらないので、この枠の中だけでスクロールさせる。
+     ・min-height: 0 … grid の子は既定で「中身より小さくならない」ので、
+       これが無いと行（1fr）が中身のぶん伸びて、画面ごとはみ出す。
+       実際それで画面の外にスクロールバーが出ていた
+     ・overflow-x: hidden … 横には出さない（表は table-layout: fixed で
+       枠に収まる） */
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* スクロールバー。既定のままだと明るい色で浮くので、画面に合わせる
+   （Chrome / Edge 用。他のブラウザでは既定のまま出る） */
+.rank-area::-webkit-scrollbar {
+  width: 10px;
+}
+
+.rank-area::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 5px;
+}
+
+.rank-area::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.35);
+  border-radius: 5px;
+}
+
+.rank-area::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.55);
 }
 
 /* ゲーム×難易度ごとに1つ。表示中のものだけ出す */
@@ -238,6 +275,14 @@ body {
   font-weight: bold;
 
   border-bottom: 1px solid #888;
+
+  /* スクロールしても見出しは上に残す。
+     背景色を敷かないと、下の行が透けて重なって見える */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+
+  background-color: #102b43;
 }
 
 .rank-tbl td {
@@ -287,11 +332,28 @@ body {
    ■ カーソル（baseMove.js が動かすフォーカス）
    ========================================================== */
 
+/* カーソル（baseMove.js が動かすフォーカス）。
+   赤い枠をやめて、タイトル画面と同じ「ボタン全体を塗る」形にそろえた。
+   選ばれているもの（.sel / :checked）はオレンジの枠のままなので、
+   「今カーソルがある」と「選んである」は見分けが付く */
 .game-btn:focus,
-.back-btn:focus,
+.back-btn:focus {
+  background-color: var(--cur);
+  color: #fff;
+
+  outline: none;
+}
+
+/* 難易度はまとまり（.lv-list）にカーソルが来て、←→ で選び直す作り。
+   まとまり全体を塗ると白いボタンの後ろが帯になるだけなので、
+   今選ばれている難易度のほうを塗る */
 .lv-list:focus {
-  outline: none; /* 既定の枠は消して、自前の赤枠にそろえる */
-  border-color: var(--cur);
+  outline: none;
+}
+
+.lv-list:focus .lv-opt input:checked + .lv-name {
+  background-color: var(--cur);
+  color: #fff;
 }
 
 /* ==========================================================
@@ -364,4 +426,26 @@ body {
   .rank-tbl {
     font-size: 11px;
   }
+}
+
+/* ==========================================================
+   ■ 背景画像
+   ・パスは「このCSSから見た相対」。css/ の1つ上が webapp なので ../img/ で届く
+     （CSSでは ${pageContext…} が使えないため、相対で書く）
+   ・cover    … 縦横比を保ったまま覆う。はみ出した分は切る
+   ・center   … 切るときに真ん中を残す
+   ・fixed    … 中身が動いても背景は動かさない
+   ・1枚目の linear-gradient … 元の画面の色を薄くかぶせる膜。
+     画像の上に直接文字を置くと読めないので、暗さをそろえている
+   ・background-color は残してある（画像が出るまでと、読めなかったとき用）
+   ========================================================== */
+.score-screen {
+    background-image:
+        linear-gradient(rgba(16, 43, 67, 0.70), rgba(16, 43, 67, 0.70)),
+        url("../img/menuBG.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
 }
