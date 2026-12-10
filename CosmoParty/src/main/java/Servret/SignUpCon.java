@@ -13,7 +13,7 @@ import Model.PlayerJb;
 import Model.SignUpBO;
 
 @WebServlet("/SignUp")
-public class SignUpCon extends HttpServlet {
+public class SignupCon extends HttpServlet {
 
 	@Override
 	protected void doGet(HttpServletRequest request, HttpServletResponse response)

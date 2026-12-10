@@ -1,0 +1,575 @@
+
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+    background: #050d1c;
+    color: white;
+}
+
+button {
+    cursor: pointer;
+    font-family: inherit;
+}
+
+/* ゲーム全体 */
+#game {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at center, #17345b 0%, #09182e 55%, #030916 100%);
+}
+
+/* タイトル */
+.game-header {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 75px;
+    text-align: center;
+    background: rgba(3, 10, 25, 0.85);
+    border-bottom: 1px solid #315779;
+}
+
+.game-header h1 {
+    margin: 7px 0 0;
+    font-size: 25px;
+    letter-spacing: 5px;
+    color: #76dfff;
+}
+
+.game-header p {
+    margin: 2px;
+    font-size: 12px;
+    color: #b9d9f0;
+}
+
+/* ゲーム画面 */
+.game-area {
+    position: absolute;
+    top: 75px;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    display: flex;
+}
+
+/* プレイヤーごとの画面 */
+.player-screen {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+    border-right: 2px solid #52718e;
+	
+	perspective: 900px;
+
+    background:
+        radial-gradient(circle at 50% 40%, rgba(36, 94, 145, 0.25), transparent 60%);
+}
+
+.player-screen:last-child {
+    border-right: none;
+}
+
+/* 星 */
+.player-screen::before {
+    content: "✦     ·       ✧      ·      ✦";
+    position: absolute;
+    top: 15%;
+    left: 5%;
+    width: 90%;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 16px;
+    letter-spacing: 8px;
+    pointer-events: none;
+}
+
+/* プレイヤー情報 */
+.player-info {
+    position: absolute;
+    z-index: 4;
+    top: 12px;
+    left: 0;
+    width: 100%;
+    text-align: center;
+}
+
+.player-name {
+    font-size: clamp(13px, 1.6vw, 20px);
+    font-weight: bold;
+    color: #82e5ff;
+}
+
+.player-status {
+    margin-top: 6px;
+    font-size: clamp(12px, 1.4vw, 17px);
+    font-weight: bold;
+    color: #ffffff;
+}
+
+.player-status.success {
+    color: #70ff9b;
+}
+
+.player-status.out {
+    color: #ff5151;
+    font-size: clamp(23px, 3vw, 38px);
+    text-shadow: 0 0 15px red;
+}
+
+/* 接近距離表示 */
+.distance-text {
+    margin-top: 5px;
+    font-size: 12px;
+    color: #c5d8e8;
+}
+
+/* 隕石 */
+.meteor {
+    position: absolute;
+    z-index: 2;
+
+    width: 45px;
+    height: 45px;
+
+    top: 40%;
+    left: 50%;
+
+    transform: translate(-50%, -50%);
+
+    border-radius: 45% 55% 50% 40%;
+
+    background:
+        radial-gradient(circle at 30% 25%, #ffdb9c 0%, #c97842 20%, #79412e 55%, #382b31 100%);
+
+    box-shadow:
+        0 0 15px rgba(255, 125, 55, 0.6),
+        inset -7px -8px 10px rgba(0, 0, 0, 0.5);
+
+    transition: filter 0.2s;
+}
+
+.meteor::before,
+.meteor::after {
+    content: "";
+    position: absolute;
+    background: rgba(48, 30, 26, 0.6);
+    border-radius: 50%;
+}
+
+.meteor::before {
+    width: 20%;
+    height: 20%;
+    top: 25%;
+    left: 60%;
+}
+
+.meteor::after {
+    width: 15%;
+    height: 15%;
+    bottom: 20%;
+    left: 25%;
+}
+
+/* 隕石の炎 */
+.meteor-flame {
+    position: absolute;
+    width: 120%;
+    height: 35%;
+    top: 35%;
+    right: 80%;
+    z-index: -1;
+
+    background: linear-gradient(90deg,
+        transparent,
+        #ff572d,
+        #ffc15b,
+        transparent);
+
+    filter: blur(5px);
+    transform: rotate(-10deg);
+}
+
+/* ========================================
+   宇宙服キャラクター画像
+======================================== */
+
+.character {
+    position: absolute;
+    z-index: 5;
+
+    width: 130px;
+    height: 230px;
+
+    left: 50%;
+    bottom: 8%;
+
+    transform: translateX(-50%);
+
+    transition: transform 0.2s ease;
+}
+
+/* 正面・背面画像共通 */
+.character img {
+    position: absolute;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+
+    image-rendering: pixelated;
+
+    transition: opacity 0.15s ease-in-out;
+}
+
+/* 最初は正面を表示 */
+.character-front {
+    opacity: 1;
+}
+
+/* 背面は最初は非表示 */
+.character-back {
+    opacity: 0;
+}
+
+/* 振り向いたら正面を隠す */
+.character.turning .character-front,
+.character.firing .character-front {
+    opacity: 0;
+}
+
+/* 振り向いたら背面を表示 */
+.character.turning .character-back,
+.character.firing .character-back {
+    opacity: 1;
+}
+
+/* 発射時に少し前へ出る演出 */
+.character.firing {
+    transform: translateX(-50%) scale(1.05);
+}
+
+
+/* ========================================
+   画面が低い場合
+======================================== */
+
+@media (max-height: 600px) {
+    .character {
+        width: 105px;
+        height: 180px;
+    }
+
+    .character.firing {
+        transform: translateX(-50%) scale(1.03);
+    }
+}
+
+
+/* ========================================
+   振り向き
+======================================== */
+
+.character.turning {
+    transform: translateX(-50%) rotateY(180deg);
+}
+
+.character.firing {
+    transform: translateX(-50%) rotateY(180deg) scale(1.05);
+}
+
+/* 背中の装置 */
+.character.turning .character-body::before,
+.character.firing .character-body::before {
+    width: 43px;
+    height: 58px;
+
+    top: 8px;
+    left: 12px;
+
+    background:
+        linear-gradient(
+            #b7ed00 0 12px,
+            transparent 12px 22px,
+            #aaa 22px 27px,
+            transparent 27px 38px,
+            #aaa 38px 43px,
+            transparent 43px
+        ),
+        #ffffff;
+
+    border: 5px solid #83ae00;
+}
+
+/* 背面のヘルメット */
+.character.turning .character-head,
+.character.firing .character-head {
+    background:
+        radial-gradient(
+            circle,
+            #b7ed00 0%,
+            #a4d400 70%,
+            #83ae00 100%
+        );
+}
+
+/* 発射時の銃を隕石側へ向ける */
+.character.firing .laser-gun {
+    transform: rotate(-35deg) translateY(-5px);
+}
+
+
+
+
+/* 光線 */
+.laser-beam {
+    position: absolute;
+    z-index: 2;
+
+    left: 50%;
+    bottom: 23%;
+
+    width: 5px;
+    height: 0;
+
+    background: #80f7ff;
+    box-shadow: 0 0 15px #00eaff, 0 0 30px #00eaff;
+
+    transform: translateX(-50%);
+    opacity: 0;
+}
+
+.laser-beam.active {
+    height: 65%;
+    opacity: 1;
+    transition: height 0.15s ease-out;
+}
+
+/* 撃破エフェクト */
+.explosion {
+    position: absolute;
+    z-index: 5;
+
+    width: 30px;
+    height: 30px;
+
+    top: 40%;
+    left: 50%;
+
+    border-radius: 50%;
+
+    background: #fff5a0;
+    box-shadow:
+        0 0 20px 10px #ff9b35,
+        0 0 45px 25px #ff4d25;
+
+    transform: translate(-50%, -50%);
+    animation: explode 0.55s ease-out forwards;
+}
+
+@keyframes explode {
+    0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.5);
+    }
+
+    50% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(4);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(6);
+    }
+}
+
+/* 衝突エフェクト */
+.collision-effect {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    background: rgba(255, 30, 20, 0.55);
+    animation: collisionFlash 0.6s ease-out forwards;
+}
+
+@keyframes collisionFlash {
+    0% { opacity: 0; }
+    30% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+/* 操作ボタン */
+.shoot-button {
+    position: absolute;
+    z-index: 7;
+
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+
+    width: 80%;
+    max-width: 220px;
+    padding: 13px 5px;
+
+    border: 2px solid #8eefff;
+    border-radius: 12px;
+
+    color: white;
+    background: linear-gradient(135deg, #1679a9, #103c72);
+
+    font-size: clamp(13px, 1.5vw, 18px);
+    font-weight: bold;
+
+    box-shadow: 0 0 12px rgba(0, 220, 255, 0.4);
+}
+
+.shoot-button:hover {
+    background: linear-gradient(135deg, #25b6e9, #15569a);
+}
+
+.shoot-button:disabled {
+    background: #3a4552;
+    border-color: #77828d;
+    color: #9ba5ae;
+    cursor: not-allowed;
+}
+
+/* クールタイム表示 */
+.cooldown-text {
+    position: absolute;
+    z-index: 8;
+    bottom: 75px;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    font-size: 14px;
+    color: #fff0a0;
+    font-weight: bold;
+}
+
+/* 開始・結果画面 */
+.overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background: rgba(1, 8, 20, 0.88);
+}
+
+.hidden {
+    display: none !important;
+}
+
+.start-panel,
+.result-panel {
+    width: min(90%, 500px);
+    padding: 30px 20px;
+
+    border: 2px solid #53d8ff;
+    border-radius: 18px;
+
+    background: linear-gradient(145deg, #173c60, #07182c);
+
+    text-align: center;
+    box-shadow: 0 0 30px rgba(0, 208, 255, 0.2);
+}
+
+.start-panel h2,
+.result-panel h2 {
+    color: #75eaff;
+    letter-spacing: 4px;
+}
+
+.player-select {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 25px 0;
+}
+
+.player-select button {
+    padding: 13px 5px;
+    color: white;
+    background: #173b5d;
+    border: 2px solid #507b9e;
+    border-radius: 8px;
+    font-weight: bold;
+}
+
+.player-select button.selected {
+    border: 3px solid #ff984e;
+    background: #285e85;
+}
+
+.start-button {
+    width: 80%;
+    padding: 14px;
+
+    color: white;
+    background: linear-gradient(90deg, #087ca9, #14a6c6);
+
+    border: 2px solid #a4f4ff;
+    border-radius: 10px;
+
+    font-size: 19px;
+    font-weight: bold;
+}
+
+.result-item {
+    padding: 12px;
+    margin: 8px 0;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    font-size: 17px;
+}
+
+/* 画面が低い場合 */
+@media (max-height: 600px) {
+    .game-header {
+        height: 55px;
+    }
+
+    .game-header h1 {
+        font-size: 19px;
+        margin-top: 3px;
+    }
+
+    .game-header p {
+        display: none;
+    }
+
+    .game-area {
+        top: 55px;
+    }
+
+	.character {
+	    transform: translateX(-50%) rotateY(0deg) scale(0.75);
+	}
+
+	.character.turning {
+	    transform: translateX(-50%) rotateY(180deg) scale(0.75);
+	}
+
+	.character.firing {
+	    transform: translateX(-50%) rotateY(180deg) scale(0.8);
+	}
+}
