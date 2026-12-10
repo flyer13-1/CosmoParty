@@ -352,10 +352,10 @@ main button:disabled {
      focus() でカーソルを動かすが、js から当てた focus は :focus-visible に
      当たらないので、コントローラで選んでいる項目に何も出ていなかった
    ・見た目はタイトル画面と同じ「ボタン全体を塗る」形にそろえてある */
+/* 変えるのは背景だけ（文字の色はふだんのまま） */
 .count:focus,
 main button:focus {
   background-color: #ef762e;
-  color: #fff;
 
   outline: none;
 }

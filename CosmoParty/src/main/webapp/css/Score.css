@@ -339,7 +339,6 @@ body {
 .game-btn:focus,
 .back-btn:focus {
   background-color: var(--cur);
-  color: #fff;
 
   outline: none;
 }
@@ -353,7 +352,6 @@ body {
 
 .lv-list:focus .lv-opt input:checked + .lv-name {
   background-color: var(--cur);
-  color: #fff;
 }
 
 /* ==========================================================

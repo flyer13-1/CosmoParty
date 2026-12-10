@@ -78,18 +78,16 @@ body {
     gap: 25px;
 }
 
-/* ゲームボタン */
+/* ゲームボタン
+
+   色（紺の半透明＋白枠、カーソルでオレンジ）は button.css が持っている。
+   ここに background / color を書くと、こちらの方が後から読まれる
+   button.css に勝ってしまい、薄い地に白文字（＝読めない）になる。
+   ここで決めるのは大きさと並べ方だけ */
 .gameBtn {
 
     width: 260px;
     height: 180px;
-
-    border: none;
-    border-radius: 25px;
-
-    background: #ececec;
-
-    cursor: pointer;
 
     display: flex;
     flex-direction: column;
@@ -97,6 +95,11 @@ body {
     align-items: center;
 
     transition: 0.2s;
+}
+
+/* カードは角を大きく丸める。button.css（12px）より強い指定で上書きする */
+.gameArea .gameBtn {
+    border-radius: 25px;
 }
 
 .gameBtn:hover {
@@ -119,7 +122,7 @@ body {
     font-weight: bold;
 }
 
-/* 戻るボタン */
+/* 戻るボタン（色は button.css。ここは位置と大きさだけ） */
 .backBtn {
 
     position: fixed;
@@ -130,20 +133,10 @@ body {
     width: 110px;
     height: 55px;
 
-    border: none;
-    border-radius: 10px;
-
-    background: white;
-
     font-size: 24px;
-    font-weight: bold;
-
-    cursor: pointer;
 }
 
-.backBtn:hover {
-    background: #e0e0e0;
-}
+/* マウスを乗せたときの色も button.css（オレンジ）にまとめた */
 
 /* ==========================
    ポップアップ背景
@@ -340,30 +333,19 @@ body {
      どちらでも同じ見た目になる
    ========================================================== */
 
-/* カーソル（baseMove.js が動かすフォーカス）。
-   「枠」ではなく「塗り」にして、タイトル画面と同じ出し方にそろえてある */
-.gameBtn:focus,
-.backBtn:focus {
-    background-color: #EF762E;
-    color: #FFFFFF;
-
-    outline: none;
-}
-
+/* カーソル（baseMove.js が動かすフォーカス）の塗りは button.css にまとめた。
+   ここに同じ指定を書くと、どちらが効いているのか分からなくなるので置かない。
+   この画面だけの足しぶんは「ポップアップのボタンは少し大きくなる」だけ */
 .popupBtn:focus {
-    background-color: #EF762E;
-    color: #FFFFFF;
-
-    outline: none;
     transform: scale(1.03);
 }
 
-/* まだ作っていないゲーム（JSPで disabled にしてある） */
+/* まだ作っていないゲーム（JSPで disabled にしてある）。
+   色はほかの画面と同じ「薄くする」だけにそろえた（button.css の :disabled）。
+   ここで灰色に塗ると、白い文字と重なって読めなくなる */
 .gameBtn:disabled {
-    background: #9a9a9a;
-    color: #4a4a4a;
     cursor: not-allowed;
-    opacity: 0.55;
+    opacity: 0.45;
 }
 
 .gameBtn:disabled:hover {
@@ -382,8 +364,7 @@ body {
     justify-content: center;
     align-items: center;
 
-    color: #102B43;
-    text-decoration: none;
+    /* 文字の色は button.css（白）。ここで紺にすると、紺の地と重なって消える */
 }
 
 /* 操作ガイド */

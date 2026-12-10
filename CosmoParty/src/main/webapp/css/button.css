@@ -61,7 +61,10 @@ main button {
 }
 
 /* マウスを乗せたとき／カーソル（＝フォーカス）があるとき。
-   どちらも同じ見た目にする（コントローラとマウスで差を付けない） */
+   どちらも同じ見た目にする（コントローラとマウスで差を付けない）
+
+   ※ 変えるのは背景だけ。文字や中身の色は触らない。
+     ふだんの文字色（白）のまま塗りだけ変わる */
 .footer-button:hover,
 .difficulty-button:hover,
 .gameBtn:hover,
@@ -99,7 +102,6 @@ main button:hover,
 #backBtn:focus,
 main button:focus {
     background-color: rgba(239, 118, 46, 0.85);
-    color: #ffffff;
 
     outline: none;
 }
@@ -149,5 +151,4 @@ main button:disabled {
    カーソルがある間は、選ばれている方を塗る */
 .lv-list:focus .lv-opt input:checked + .lv-name {
     background-color: rgba(239, 118, 46, 0.85);
-    color: #ffffff;
 }
