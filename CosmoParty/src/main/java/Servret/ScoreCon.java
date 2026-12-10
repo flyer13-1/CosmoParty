@@ -32,7 +32,9 @@ public class ScoreCon extends HttpServlet {
 
 		scoreBO bo = new scoreBO();
 
-		ArrayList<GameJb> games = bo.games();
+		// 点を持たないゲーム（心理戦）は並べない。
+		// 遊べなくするわけではなく、記録が無いゲームを表に出さないだけ
+		ArrayList<GameJb> games = bo.scoreGames();
 		ArrayList<LvJb> lvs = bo.lvs();
 		ArrayList<ScoreJb> ranks = bo.find();
 
