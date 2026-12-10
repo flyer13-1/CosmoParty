@@ -25,6 +25,8 @@
                 今は押しても案内を出すだけ（Set.js）
               ・translate="no" … ブラウザの翻訳をかけられても、言語名そのものは
                 訳されると意味が通らなくなるので外しておく
+              ・BGMの audio 要素はここには置かない。sound.js が1つだけ持っていて、
+                画面をまたいで鳴らしている。ここに置くと再生機が2つになる
             --%>
 
             <h1>設定</h1>
@@ -36,9 +38,11 @@
             <button type="button" class="lang-btn" data-lang="ar" data-fwd
                 translate="no">عربي</button>
             <br>
-            <%-- music.mp3 はまだ webapp に置いていない。読めなくても
-                 スライダーは動く（Set.js が読み込み失敗を拾う） --%>
-            <audio id="bgm" src="${pageContext.request.contextPath}/music.mp3" loop></audio>
+            <%-- BGMのオンオフ。今の状態は Set.js が読み込み時に入れる --%>
+            <p>BGM</p>
+            <button type="button" id="bgmBtn" data-fwd>オン</button>
+
+            <br>
             <label for="volume">音量</label>
             <input type="range" id="volume" min="0" max="100" value="50" data-fwd>
 

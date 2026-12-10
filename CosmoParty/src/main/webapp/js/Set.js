@@ -8,8 +8,12 @@
        → settings テーブルは players への外部キーを持っていて「人ごとの設定」
          なのに対し、この画面はログインより前にある。保存する相手がいないため
 
+   ・音を鳴らすのは sound.js の担当。この画面は「設定を変える」だけで、
+     再生機（audio）は持たない。BGMは画面をまたいで鳴り続けるものなので、
+     設定画面が自分で持つと、ここを開いたときだけ別の曲が二重に鳴る
+
    【操作の流れ】
-     ↑↓ … 言語のボタン / 音量 / 戻る の間をカーソルが回る
+     ↑↓ … 言語のボタン / BGM / 音量 / 戻る の間をカーソルが回る
      ←→ … 音量を増減する（音量に当たっているときだけ。baseMove の adj）
      A  … カーソルが当たっているものを押す
      B  … 戻る（タイトルへ。baseMove の data-fwd-back）
@@ -18,33 +22,34 @@
    【まだ無いもの】
      ・言語の切り替え。ボタンは押せるが、画面の文言は変わらない。
        押したら準備中だと案内する（黙って何も起きないと壊れて見えるため）
-     ・BGM の音源。webapp に music.mp3 を置いていないので鳴らない。
-       置けばそのまま鳴る（つまみは音源が無くても動く）
 
    【HTML側の前提】
      .lang-btn[data-lang] … 言語のボタン（data-fwd）
+     #bgmBtn              … BGMのオンオフ（data-fwd）。中の文字はJSが入れる
      #volume              … 音量のつまみ（input[type="range"]、data-fwd）
-     #bgm                 … BGM（audio）
      #backBtn             … 戻る（data-fwd / data-fwd-back）
    ========================================================== */
 "use strict"; //jsのモード
 import * as GP from "./gamepadAPI.js";
 import * as BM from "./baseMove.js";
 import * as NT from "./notice.js";
+import * as SD from "./sound.js";
 
 /* ==========================================================
    ■ 要素の宣言
    ========================================================== */
 
 /* ---- DOM要素宣言 ---- */
-const bgm = document.getElementById("bgm"); // BGM
 const vol = document.getElementById("volume"); // 音量のつまみ
+const bgBtn = document.getElementById("bgmBtn"); // BGMのオンオフ
 
 /* ---- 変数・定数宣言 ---- */
-const KEYV = "cpty_vol"; // 音量の sessionStorage キー（gamepadAPI と同じ接頭辞）
+const KEYV = "cpty_vol"; // 音量の sessionStorage キー（sound.js が読む方と同じ）
 const INIV = 50; // 音量の初期値（0〜100）
 
-let rang = false; // BGMを鳴らし始めたか（鳴らす操作は1回でよい）
+const ONT = "オン"; // BGMのボタンに出す文字
+const OFT = "オフ";
+const OFC = "off"; // 切っているときに付ける class（見た目を変える用）
 
 /* ==========================================================
    ■ 初期化
@@ -53,6 +58,7 @@ let rang = false; // BGMを鳴らし始めたか（鳴らす操作は1回でよ�
 /* ----------------------------------------------------------
    init(): 画面を開いたときの準備
    ・前に入れた音量があれば、つまみに戻す
+   ・BGMのボタンを、今の設定に合わせて描く
    ・baseMove に、この画面での決定の処理を渡しておく
    ※ gamepadAPI の不具合を通知に出す登録（GP.onErr）は baseMove が
      import のときに済ませている。この画面は同じ出し方でよいので書かない
@@ -60,16 +66,10 @@ let rang = false; // BGMを鳴らし始めたか（鳴らす操作は1回でよ�
    ---------------------------------------------------------- */
 function init() {
   vol.value = String(load());
-  apply(); // 読み出した値をBGMに反映する
+  drawB();
 
   BM.onFix(fix);
   BM.set(); // 操作できる項目を集める（カーソルは先頭へ）
-
-  // 音源が無い・壊れているときに黙って終わらないようにする。
-  // 今は music.mp3 を置いていないので、ここは通る想定
-  bgm.addEventListener("error", () => {
-    window.console.log("BGMを読み込めませんでした（music.mp3 が無い）");
-  });
 }
 
 /* ==========================================================
@@ -82,6 +82,7 @@ function init() {
    ---------------------------------------------------------- */
 function load() {
   let v = null;
+
   try {
     v = sessionStorage.getItem(KEYV);
   } catch (e) {
@@ -104,17 +105,6 @@ function save(n) {
   }
 }
 
-/* ----------------------------------------------------------
-   apply(): つまみの値をBGMに反映して、このタブに覚えさせる
-   ・audio の volume は 0〜1 なので 100 で割る
-   ---------------------------------------------------------- */
-function apply() {
-  const n = Number(vol.value);
-
-  bgm.volume = n / 100;
-  save(n);
-}
-
 /* ==========================================================
    ■ 音量機能
    ========================================================== */
@@ -123,25 +113,30 @@ function apply() {
 // つまみが動いたとき。←→（baseMove）でも、マウスでも、ここを通る
 // （baseMove は値を変えたあと input を飛ばしてくれる）
 vol.addEventListener("input", () => {
-  apply();
-  play();
+  save(Number(vol.value));
+  SD.tune(); // 鳴っているBGMに今の音量を入れ直す（効果音は鳴らすたびに読む）
 });
 
-/* ----------------------------------------------------------
-   play(): BGMを鳴らし始める（1回だけ試す）
-   ・ブラウザは「人が操作する前の自動再生」を断るので、autoplay は使わず、
-     つまみを動かしたときに始める
-   ・断られても画面は困らないので、失敗はログだけにする
-   ---------------------------------------------------------- */
-function play() {
-  if (rang) return;
-  rang = true;
+/* ==========================================================
+   ■ BGM機能
+   ========================================================== */
 
-  const p = bgm.play();
-  if (p && typeof p.catch === "function") {
-    p.catch((e) => window.console.log("BGMを再生できませんでした", e));
-  }
+/* ----------------------------------------------------------
+   drawB(): BGMのボタンを今の設定に合わせて描く
+   ---------------------------------------------------------- */
+function drawB() {
+  const on = SD.bgOn();
+
+  bgBtn.textContent = on ? ONT : OFT;
+  bgBtn.classList.toggle(OFC, !on);
 }
+
+/* ---- イベントリスナ ---- */
+// BGMのオンオフ。Aボタンでもクリックでも、ここを通る
+bgBtn.addEventListener("click", () => {
+  SD.bgSet(!SD.bgOn());
+  drawB();
+});
 
 /* ==========================================================
    ■ 言語機能
@@ -151,7 +146,7 @@ function play() {
    fix(el): 決定（Aボタン・Enter・クリック）のときに baseMove から呼ばれる
    ・true を返すと baseMove の既定の動き（click）はしない
    ・言語のボタンは、まだ中身が無いので案内だけ出して止める
-   ・それ以外（戻る）は false を返して baseMove に任せる
+   ・それ以外（BGM・戻る）は false を返して baseMove に任せる
    ・音量（range）は baseMove が「←→ で選んでください」を出すので、
      ここでは触らない
    ---------------------------------------------------------- */

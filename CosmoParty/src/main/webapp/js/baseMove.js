@@ -31,6 +31,12 @@
    }
    loop();
 
+   ※ 移動・決定・戻るの効果音は、このファイルが sound.js に鳴らさせる。
+     この3つは全画面で同じなので、画面ごとに書かずにここ1か所にまとめた
+     （画面固有の音が要るときは、その画面の js が sound.js を直接使う）
+     音は stp() ではなく go / adj / fix / back の中に入れてあるので、
+     ループからでも画面側から直接呼んでも、同じように鳴る
+
    ※ import しただけで下の2つは始まる（画面側で呼ばなくてよい）
      ・サーバ（JSP）が入れた文を通知に出す（srv）
      ・gamepadAPI のエラーを通知に出す（GP.onErr の登録）
@@ -51,6 +57,7 @@
 "use strict"; //jsのモード
 import * as GP from "./gamepadAPI.js";
 import * as NT from "./notice.js";
+import * as SD from "./sound.js";
 
 /* ==========================================================
    ■ 要素の宣言
@@ -191,6 +198,8 @@ function go(d) {
 
   pos = (pos + d + itms.length) % itms.length;
   itms[pos].el.focus();
+
+  SD.play("move");
 }
 
 /* ==========================================================
@@ -217,6 +226,7 @@ function adj(d) {
 
     rs[nxt].checked = true;
     fire(rs[nxt], "change");
+    SD.play("move");
     return;
   }
 
@@ -228,6 +238,7 @@ function adj(d) {
     if (v > mx) v = mx;
     it.el.value = String(v);
     fire(it.el, "input");
+    SD.play("move");
   }
 }
 
@@ -236,16 +247,23 @@ function adj(d) {
    ・onFix で登録した関数が true を返したら、ここでは何もしない
    ・rad / rng は ←→ で動かすものなので、押し方を通知で案内する
    ・それ以外は押す（ボタン・リンク・入力欄）
+   ・音は「押せたとき」だけ鳴らす。rad / rng は押せないものなので
+     鳴らさない（案内の通知だけ出す）
    ---------------------------------------------------------- */
 function fix() {
   const it = itms[pos];
   if (!it) return;
-  if (fixF && fixF(it.el) === true) return; // 使う側で処理済み
+  if (fixF && fixF(it.el) === true) {
+    SD.play("decide"); // 使う側で処理済み。押せてはいるので鳴らす
+    return;
+  }
 
   if (it.kd === "rad" || it.kd === "rng") {
     NT.notice("←→ で選んでください");
     return;
   }
+
+  SD.play("decide");
   it.el.click();
 }
 
@@ -255,7 +273,12 @@ function fix() {
    ・data-fwd-back があればそれを押す。無ければ1つ前のページへ
    ---------------------------------------------------------- */
 function back() {
-  if (bakF && bakF() === true) return; // 使う側で処理済み
+  if (bakF && bakF() === true) {
+    SD.play("back"); // 使う側で処理済み。戻ってはいるので鳴らす
+    return;
+  }
+
+  SD.play("back");
 
   const b = document.querySelector("[data-fwd-back]");
   if (b) b.click();
