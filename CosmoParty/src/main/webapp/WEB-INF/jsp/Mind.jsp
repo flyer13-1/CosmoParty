@@ -1,49 +1,64 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-    <!DOCTYPE html>
-    <html lang="ja">
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+pageEncoding="UTF-8" %>
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Rocket Fuel</title>
+    <script>
+      const contextPath = "${pageContext.request.contextPath}";
+    </script>
+    <link
+      rel="stylesheet"
+      href="${pageContext.request.contextPath}/css/Mind.css"
+    />
+    <%-- gamepadAPI.js は Mind.js が import するので、ここで読む必要はない
+    （モジュールは同じURLなら1回しか動かないため、二重に書いても
+    得は無く、読む順の勘違いのもとになる） --%>
+    <script
+      type="module"
+      src="${pageContext.request.contextPath}/js/Mind.js"
+    ></script>
+  </head>
 
-    <head>
-        <meta charset="UTF-8">
-        <title>Rocket Fuel</title>
-        <script>
-            const contextPath = "${pageContext.request.contextPath}";
-        </script>
-        <link rel="stylesheet" href="${pageContext.request.contextPath}/css/Mind.css">
-        <%-- gamepadAPI.js は Mind.js が import するので、ここで読む必要はない
-             （モジュールは同じURLなら1回しか動かないため、二重に書いても
-               得は無く、読む順の勘違いのもとになる） --%>
-        <script type="module" src="${pageContext.request.contextPath}/js/Mind.js"></script>
-    </head>
-
-    <body>
-
-        <div id="game">
-            <div id="meter">
-                <div id="fuel"></div>
-                <div id="mask">？？？</div>
-            </div>
-            <div id="hose"></div>
-            <%-- character1.png は webapp/img に無い（takahashi のローカルにしか
-                 無く、一度もコミットされていない）。届いたら img へ置けば出る。
-                 それまでは alt の文字が代わりに出る --%>
-            <img src="${pageContext.request.contextPath}/img/character1.png"
-                id="player" alt="プレイヤー">
+  <body>
+    <div id="game">
+      <%-- 燃料タンク。 ・#meter … タンクの絵（img/gasTank.png）。大きさと位置は
+      Mind.css ・#glass … 絵のガラス窓の部分だけを切り抜いた枠。
+      中身がはみ出さないように、ここで切っている ・#fuel …
+      たまっていく燃料。高さ（％）は Mind.js が入れる。 #glass
+      の中に入れてあるので、100％＝窓の上端になる
+      絵を差し替えて窓の位置が変わったら、Mind.css の #glass の 数字（left /
+      width / bottom / height）だけを直せばよい --%>
+      <div id="tankBox">
+        <div id="meter">
+          <div id="glass">
+            <div id="fuel"></div>
+          </div>
+          <div id="mask">？？？</div>
         </div>
 
-        <div id="info">
-            <p>燃料: <span id="fuelValue">0.0</span>L</p>
-            <p>長押しで給油</p>
-        </div>
-        <p>現在のターン：<span id="turn">1P</span></p>
-        <%-- Pごとのキーの割り当てはやめた。順番に1人ずつ給油するので、
-             今のターンの人がどの機器で押しても同じ扱いにしている --%>
-        <div id="controls">
-            今のターンの人が押してください<br>
-            コントローラ：A / B / X / Y のどれか<br>
-            キーボード：どのキーでも
-        </div>
-        <div id="log">ログ：ゲーム開始</div>
+        <%-- 燃料の量はタンクのすぐ下。どのタンクの話か分かるように --%>
+        <div id="info">燃料: <span id="fuelValue">0.0</span>L</div>
+      </div>
+      <div id="hose"></div>
+      <%-- 今のターンの人のアバター。 絵は登録のときに選んだ色のもので、src は
+      Mind.js の face() が ターンごとに入れ替える（ここでは空にしておく）。
+      ゲスト（未ログイン）は 1（赤）になるので、必ず絵が出る --%>
+      <img id="player" alt="プレイヤー" />
+    </div>
 
-    </body>
-
-    </html>
+    <%-- 誰の番かは、タンクの横に出るアバターと下のログで分かるので、
+    「現在のターン」の行は置いていない --%>
+    <%-- 押せるのは今のターンの人だけ（Mind.js の pushed）。
+    その人に割り当てた台だけを見るので、横から押しても通らない。
+    キーボードは使わない（Mind.js の KBD を true にしたときだけ、
+    台が無い人が代わりに使える）。
+    給油のしかたもここにまとめてある（燃料の枠には書かない） --%>
+    <div id="controls">
+      今のターンの人が給油します<br />
+      自分のコントローラの A / B / X / Y を長押し
+    </div>
+    <div id="log">ログ：ゲーム開始</div>
+  </body>
+</html>

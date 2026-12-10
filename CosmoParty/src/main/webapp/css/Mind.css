@@ -1,64 +1,167 @@
 @charset "UTF-8";
 
 body {
-	background: black;
+	/* 背景はスコア画面などと同じ絵（menuBG）。
+	   ・パスは「このCSSから見た相対」。css/ の1つ上が webapp なので ../img/
+	   ・1枚目の linear-gradient は、文字が読めるように暗さをそろえる膜。
+	     濃さを変えるときは 0.70 の数字だけを動かす
+	   ・background-color は残してある（絵が出るまでと、読めなかったとき用） */
+	background-color: #000000;
+	background-image:
+		linear-gradient(rgba(16, 43, 67, 0.70), rgba(16, 43, 67, 0.70)),
+		url("../img/menuBG.png");
+
+	background-size: cover;
+	background-position: center;
+	background-repeat: no-repeat;
+	background-attachment: fixed;
+
+	/* ターン・操作説明・燃料・ログは画面に貼り付け（position: fixed）、
+	   流れに残るのはタンクの帯（#game）だけ。
+	   タンクが大きいので、はみ出して縦に伸びないよう高さを画面ぴったりにする */
+	height: 100vh;
+	overflow: hidden;
+	margin: 0;
+
 	color: white;
 	text-align: center;
 	font-family: sans-serif;
 }
 
+/* ログ（何が起きたか）。画面の下の真ん中に固定する。
+   タンクを大きくしたぶん、流れに任せると画面の外へ押し出されるため */
 #log {
-	margin-top: 20px;
+	position: fixed;
+	left: 50%;
+	bottom: 20px;
+	transform: translateX(-50%);
+
 	width: 400px;
+	margin: 0;
 	padding: 10px;
 
-	background: #222;
+	background: rgba(34, 34, 34, 0.85);
 	color: white;
 
 	border: 2px solid #666;
 	border-radius: 10px;
 
-	font-size: 20px;
+	font-size: 22px;
 	text-align: center;
 }
 
+/* タンクと燃料の量を縦に並べる箱 */
+#tankBox {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+
+	gap: 12px;
+}
+
+/* 燃料の量。タンクのすぐ下に出す */
+#info {
+	margin: 0;
+	padding: 10px 20px;
+
+	background: rgba(16, 43, 67, 0.85);
+	border: 2px solid #ffffff;
+	border-radius: 12px;
+
+	font-size: 28px;
+	font-weight: bold;
+
+	white-space: nowrap;
+}
+
+/* タンク（と下の燃料）・ホース・アバターを横に並べる帯。
+   真ん中ではなく少し左に寄せる（右上は操作説明の場所） */
 #game {
 	display: flex;
-	justify-content: center;
+	justify-content: flex-start;
 	align-items: flex-end;
-	gap: 20px;
+
+	gap: 30px;
+
+	padding-left: 8vw;
 	margin-top: 30px;
 }
 
+/* 燃料タンク（img/gasTank.png）。
+   ・絵の縦横比は 1024 : 1536 ＝ 2 : 3。枠も同じ比にしておくこと。
+     比がずれると contain で余白ができ、下の #glass の位置が合わなくなる
+   ・中の目盛り（#glass / #fuel）は、この枠に対する％で置いている */
 #meter {
 	position: relative;
-	width: 80px;
-	height: 400px;
-	border: 3px solid white;
+
+	/* 高さだけを決めて、横幅は比（2:3）から出す。
+	   こうしておくと、画面が低くて縮めたときも比が崩れないので、
+	   中の #glass の位置（％）がずれない。
+	   1050px ＝ 元の360pxの約3倍。画面に入りきらないときだけ小さくなる。
+	   下に燃料の枠が入るので、画面の高さいっぱいには使わない */
+	height: min(1050px, 74vh);
+	aspect-ratio: 2 / 3;
+
+	background-image: url("../img/gasTank.png");
+	background-size: contain;
+	background-position: center;
+	background-repeat: no-repeat;
+}
+
+/* 絵のガラス窓の部分。燃料はこの中だけに出る。
+   数字は gasTank.png の窓の位置を測ったもの（枠に対する％）。
+   絵を差し替えたらここだけ直す */
+#glass {
+	position: absolute;
+
+	left: 39%;
+	width: 28%;
+
+	bottom: 23%;
+	height: 54%;
+
+	border-radius: 14% / 5%;
 	overflow: hidden;
 }
 
+/* たまっていく燃料。高さ（％）は Mind.js が入れる。
+   100％＝ガラス窓の上端。少し透かして、ガラスの中に見えるようにしている */
 #fuel {
 	position: absolute;
 	bottom: 0;
+
 	width: 100%;
 	height: 0%;
-	background: lime;
+
+	background: linear-gradient(
+		to top,
+		rgba(255, 150, 20, 0.95),
+		rgba(255, 214, 90, 0.85)
+	);
+
 	transition: height 0.1s;
 }
 
 
+/* 燃料を隠すときの「？？？」。タンクの絵の上に出るので、
+   読めるように影を付けている（文字の大きさは窓の幅に合わせて少し下げた） */
 #mask {
 	position: absolute;
 	top: 50%;
 	left: 50%;
 	transform: translate(-50%, -50%);
-	font-size: 32px;
+
+	font-size: 26px;
+	font-weight: bold;
+	text-shadow: 0 0 6px #000, 0 0 12px #000;
+
 	display: none;
 }
 
+/* 今のターンの人のアバター（img/◯◯Ava.png）。
+   タンクを大きくしたので、並んでも小さく見えない大きさにしてある */
 #player {
-	width: 150px;
+	width: min(300px, 26vh);
 	height: auto;
 }
 
@@ -94,15 +197,21 @@ body {
 	opacity: 1 !important;
 }
 
+/* 操作説明。右上に置く。
+   離れた所から読むので、ふた回り大きくしてある（16px → 26px） */
 #controls {
-	position: absolute;
+	position: fixed;
 	top: 20px;
 	right: 20px;
 
-	padding: 10px;
+	padding: 14px 18px;
 	border: 2px solid white;
 	border-radius: 10px;
 
 	background: rgba(0, 0, 0, 0.7);
 	color: white;
+
+	font-size: 26px;
+	line-height: 1.6;
+	text-align: left;
 }
