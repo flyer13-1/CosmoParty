@@ -94,7 +94,9 @@ body {
     object-fit: contain;
 }
 
-/* アバターの色（色が分からない人だけ、この塗りで出す） */
+/* 塗りのアバター（図形で描いていたころのもの）。
+   今は全員が画像（.avatar-img）になったので使っていないが、
+   画像が用意できない色が出たときのために残してある */
 .avatar-blue .avatar-head,
 .avatar-blue .avatar-body {
     background-color: #176483;
@@ -206,7 +208,6 @@ body {
    他の画面（Mode / ゲーム選択）と同じ見た目にそろえてある */
 .next-button:focus {
     background-color: #EF762E;
-    color: #FFFFFF;
 
     outline: none;
 }

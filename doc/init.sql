@@ -80,7 +80,11 @@ ENGINE=InnoDB
 --    guestはログイン認証を通さずに遊ぶための行なので、パスワードは使わない。
 --    password列が NOT NULL なので値を入れているだけのダミー。
 --    (CHECK制約は name='guest' を除外してあるので、この行だけは形式を問われず通る)
-INSERT INTO players (name, password, color) VALUES ('guest', '', 0);
+--    color は 1（赤）。0（色なし）は使わない。アバターの絵を必ず出せるように、
+--    ゲストにも色を1つ持たせる決まりにしてある
+--    ※ すでに作ってあるDBを直すときは
+--      UPDATE players SET color = 1 WHERE name = 'guest';
+INSERT INTO players (name, password, color) VALUES ('guest', '', 1);
 
 -- 2. 設定 (guest にも設定を持たせる場合だけ。lang='ja', vol=50 の既定値が入る)
 INSERT INTO settings (name) VALUES ('guest');

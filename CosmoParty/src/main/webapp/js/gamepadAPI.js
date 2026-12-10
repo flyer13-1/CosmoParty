@@ -29,7 +29,8 @@ const KEYT = "cpty_tar"; // 選択人数の sessionStorage キー
 const GST = "guest"; // ゲスト名
 const INI = 1; // 選択人数の初期値
 const CMN = 1; // players.color の最小（init.sql は 1〜10）
-const CMX = 10; // players.color の最大。0 は「色が決まっていない」に使う
+const CMX = 10; // players.color の最大
+const GCL = 1; // ゲスト（未ログイン）の色。init.sql の guest の行と同じ
 
 let pls = []; // Pごとの記録 [{ idx, id, name, tok }]（init で復元）
 let tarPls = INI; // 選択人数（targetPlayers）
@@ -128,11 +129,11 @@ function onErr(fn) {
 
 /* ----------------------------------------------------------
    c_gp(): 空のP状態を作る（未割り当て・ゲスト）
-   ・col は players.color（1〜10）。0 は「色が決まっていない」。
-     init.sql の color は 1〜10 なので、0 とはぶつからない
+   ・col は players.color（1〜10）。ゲスト（未ログイン）は 1 を使う
+     （init.sql の guest の行と同じ。色が無いと絵が出せないため）
    ---------------------------------------------------------- */
 function c_gp() {
-  return { idx: null, id: null, name: GST, tok: null, col: 0 };
+  return { idx: null, id: null, name: GST, tok: null, col: GCL };
 }
 
 /* ----------------------------------------------------------
@@ -499,24 +500,23 @@ function setTar(n) {
 /* ----------------------------------------------------------
    lgin(p, name, tok, col): ログイン成功後に、サーバから返った
    name と tok と色をPに紐づけて保存する
-   ・col は省略できる（省略＝0＝色が決まっていない）。
-     ゲームの画面は、0 のときはP番号ごとの既定色を使えばよい
-   ・1〜10 の整数でなければ 0 にする（players.color の範囲）
+   ・col は省略できる（省略＝ゲストと同じ 1）
+   ・1〜10 の整数でなければ 1 にする（players.color の範囲）
    ---------------------------------------------------------- */
 function lgin(p, name, tok, col) {
   pls[p].name = name;
   pls[p].tok = tok;
-  pls[p].col = Number.isInteger(col) && col >= CMN && col <= CMX ? col : 0;
+  pls[p].col = Number.isInteger(col) && col >= CMN && col <= CMX ? col : GCL;
   save();
 }
 
 /* ----------------------------------------------------------
-   lout(p): Pをゲストに戻す（name=guest, tok=null, col=0）
+   lout(p): Pをゲストに戻す（name=guest, tok=null, col=ゲストの色）
    ---------------------------------------------------------- */
 function lout(p) {
   pls[p].name = GST;
   pls[p].tok = null;
-  pls[p].col = 0;
+  pls[p].col = GCL;
   save();
 }
 

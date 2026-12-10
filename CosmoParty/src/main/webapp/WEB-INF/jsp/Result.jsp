@@ -2,9 +2,13 @@
 <%@ page import="java.util.List" %>
 
 <%!
-	// アバターカラー番号（players.color の 1〜10）と画像の対応。
-	// 添字0は使わない（0は「色が決まっていない」の意味で来る）。
-	// 大元は SignUp.jsp のカラー選択。色を増やすときは両方に足すこと
+	/** ゲスト（未ログイン）の色。色なしは作らない決まり（doc/README.md） */
+	private static final int GCL = 1;
+
+	// アバターカラー番号（players.color の 1〜10）と画像の対応。添字0は使わない。
+	// ※ 同じ対応を SignUp.jsp（data-ava）と js/Mind.js（AVA）にも書いてある。
+	//   色を足す・画像を差し替えるときは3か所とも直すこと。
+	//   一覧と手順は doc/README.md の「アバターカラー対応表」
 	private static final String[] AVA = {
 		"",
 		"redAva.png",
@@ -76,8 +80,6 @@
         <div class="ranking-area">
 
 <%
-	String[] colors = { "avatar-blue", "avatar-green", "avatar-purple", "avatar-orange" };
-
 	if (rankings != null) {
 		for (int i = 0; i < rankings.size(); i++) {
 			int playerNumber = rankings.get(i);
@@ -90,9 +92,11 @@
 					? null : names[playerNumber];
 
 			// アバターカラー番号。登録のときに選んだ色で画像を出す。
-			// ゲスト（色なし）や送られていないときは null
+			// ゲスト（未ログイン）や送られていないときは GCL（1＝赤）。
+			// 色なしは作らない決まりなので、必ず絵が出る（doc/README.md）
 			Integer cl = (cols == null || playerNumber >= cols.length)
 					? null : cols[playerNumber];
+			int col = (cl == null) ? GCL : cl.intValue();
 %>
             <div class="player">
 
@@ -100,27 +104,12 @@
                     <%= i + 1 %>位
                 </h2>
 
-<%
-			if (cl != null) {
-%>
                 <!-- 登録のときに選んだ色のアバター。
                      番号と画像の対応はこのファイルの上の AVA。
                      番号は ResultCon が 1〜10 か確かめてから渡している -->
                 <img class="avatar avatar-img"
-                    src="<%= ctx %>/img/<%= AVA[cl.intValue()] %>"
+                    src="<%= ctx %>/img/<%= AVA[col] %>"
                     alt="<%= playerNumber %>Pのアバター">
-<%
-			} else {
-%>
-                <!-- 色が分からない人（ゲスト・ログインしていない）は、
-                     今までどおりP番号どおりの色で出す -->
-                <div class="avatar <%= colors[playerNumber - 1] %>">
-                    <div class="avatar-head"></div>
-                    <div class="avatar-body"></div>
-                </div>
-<%
-			}
-%>
 
                 <!-- プレイヤー番号と名前。「1P：SORA」の形。
                      名前が来ていなければ「1P」だけ。
