@@ -113,36 +113,13 @@ function who(p) {
 // アバターの絵
 // ==========================
 
-// アバターカラー番号（players.color の 1〜10）と画像の対応。添字0は使わない。
-// ※ 同じ対応を SignUp.jsp（data-ava）と Result.jsp（AVA）にも書いてある。
-//   色を足す・画像を差し替えるときは3か所とも直すこと。
-//   一覧と手順は doc/README.md の「アバターカラー対応表」
-const AVA = [
-    "",
-    "redAva.png",
-    "orengeAva.png",
-    "yellowAva.png",
-    "limeGreenAva.png",
-    "greenAva.png",
-    "emeraldGreenAva.png",
-    "emeraldAva.png",
-    "blueAva.png",
-    "purpleAva.png",
-    "pinkAva.png"
-];
-
-// ゲスト（未ログイン）の色。色なしは作らない決まり（doc/README.md）
-const GCL = 1;
-
 // 今のターンの人のアバターを出す。
-// ゲスト（未ログイン）は 1（赤）。範囲の外の値が来たときも 1 として扱う
-// ので、誰のターンでも必ず絵が出る
+// どの色がどの画像かは gamepadAPI が持っている（GP.ava）。ゲスト（未ログイン）
+// や範囲の外の値は黒に落ちるので、誰のターンでも必ず絵が出る。
+// 対応表の置き場所は doc/README.md の「アバターカラー対応表」
 function face(p) {
 
-    const c = GP.pl(p).col;
-    const col = (Number.isInteger(c) && c >= 1 && c < AVA.length) ? c : GCL;
-
-    const url = contextPath + "/img/" + AVA[col];
+    const url = contextPath + "/img/" + GP.ava(p);
 
     player.alt = who(p);
 
@@ -225,7 +202,7 @@ function sendRanking(rankings) {
     // 名前とアバターの色も送る（P番号ごと）。
     // 誰がログインしているか・何色を選んだかはブラウザ側（gamepadAPI）しか
     // 持っていないので、リザルトで「1P：名前」とアバター画像を出すために渡す。
-    // 未ログインは name=guest / col=0（色なし）。
+    // 未ログインは name=guest / col=0（黒のアバター）。
     // このゲームは点が無いので score と game は送らない（DBには残らない）
     for (let p = 0; p < GP.getTar(); p++) {
         form.appendChild(hide("name" + (p + 1), GP.pl(p).name));
