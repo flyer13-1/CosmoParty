@@ -3,434 +3,493 @@ const result = document.getElementById("result");
 const obstacle = document.getElementById("obstacle");
 const gameArea = document.getElementById("gameArea");
 
+const players = [
+ document.getElementById("p1"),
+ document.getElementById("p2"),
+ document.getElementById("p3"),
+ document.getElementById("p4")
+];
+
+const chars =
+ document.querySelectorAll(".char");
+
 const realImages = [
-    "img/隕石.png"
+ "img/隕石.png"
 ];
 
 const fakeImages = [
-    "img/hello.png",
-    "img/hello2.png",
-    "img/tuki.png",
-];
-const players = [
-    document.getElementById("p1"),
-    document.getElementById("p2"),
-    document.getElementById("p3"),
-    document.getElementById("p4")
+ "img/hello.png",
+ "img/hello2.png",
+ "img/tuki.png"
 ];
 
-const chars = document.querySelectorAll(".char");
+const idleImg =
+ "img/sozai.png";
 
-const idleImg = "img/sozai.png";
-const attackImg = "img/sozai2.png";
+const attackImg =
+ "img/sozai2.png";
 
 const keys = {
-    a: 0,
-    s: 1,
-    d: 2,
-    f: 3
+ a: 0,
+ s: 1,
+ d: 2,
+ f: 3
 };
 
 let gameStarted = false;
-let scores = [0, 0, 0, 0];
-let flying = [false, false, false, false];
+
+let totalTimes = [0, 0, 0, 0];
+
+let locked = [
+ false,
+ false,
+ false,
+ false
+];
+
 let reactionTimes = [];
 
 let currentReal = false;
 let realMeteorCount = 0;
 
 let obstacleActive = false;
+let roundFinished = false;
+
 let meteorStartTime = 0;
 
-let moveAnimation = null;
+let animationId = null;
 let nextRoundTimer = null;
 
-let roundFinished = false;
-let obstacleId = 0;
-
 function resetPlayers() {
-    players.forEach(player => {
-        player.classList.remove("winner");
-        player.classList.remove("loser");
-        player.classList.remove("attack");
-    });
 
-    chars.forEach(char => {
-        char.src = idleImg;
-    });
+ players.forEach(player => {
+  player.classList.remove("winner");
+  player.classList.remove("loser");
+  player.classList.remove("attack");
+ });
+
+ chars.forEach(char => {
+  char.src = idleImg;
+ });
+}
+
+function updateResult() {
+
+ result.innerHTML =
+ `1P:${(totalTimes[0] / 1000).toFixed(3)}秒　
+ 2P:${(totalTimes[1] / 1000).toFixed(3)}秒　
+ 3P:${(totalTimes[2] / 1000).toFixed(3)}秒　
+ 4P:${(totalTimes[3] / 1000).toFixed(3)}秒`;
 }
 
 function startGame() {
 
-    clearTimeout(nextRoundTimer);
-    cancelAnimationFrame(moveAnimation);
+ clearTimeout(nextRoundTimer);
+ cancelAnimationFrame(animationId);
 
-    gameStarted = true;
+ totalTimes = [0, 0, 0, 0];
 
-    scores = [0, 0, 0, 0];
-    flying = [false, false, false, false];
-    reactionTimes = [];
+ locked = [
+  false,
+  false,
+  false,
+  false
+ ];
 
-    realMeteorCount = 0;
-    roundFinished = false;
-    obstacleId = 0;
+ reactionTimes = [];
 
-    resetPlayers();
+ currentReal = false;
+ realMeteorCount = 0;
 
-    result.innerHTML = "";
+ obstacleActive = false;
+ roundFinished = false;
 
-    obstacle.style.display = "none";
-    obstacle.style.left = "-9999px";
-    obstacle.style.top = "-9999px";
+ gameStarted = true;
 
-    message.textContent = "ゲーム開始！";
+ resetPlayers();
 
-    nextRoundTimer = setTimeout(nextRound, 1000);
-}
+ updateResult();
 
-function updateScoreDisplay() {
-    result.innerHTML =
-        `1P:${scores[0]}点　
-         2P:${scores[1]}点　
-         3P:${scores[2]}点　
-         4P:${scores[3]}点`;
-}
+ message.textContent =
+ "ゲーム開始！";
 
-function getFlyingCount() {
-
-    let count = 0;
-
-    for (let i = 0; i < flying.length; i++) {
-        if (flying[i]) count++;
-    }
-
-    return count;
+ nextRound();
 }
 
 function nextRound() {
 
-    if (!gameStarted) return;
+ if (!gameStarted) return;
 
-    clearTimeout(nextRoundTimer);
-    cancelAnimationFrame(moveAnimation);
+ resetPlayers();
 
-    obstacle.style.display = "none";
-    obstacle.style.left = "-9999px";
-    obstacle.style.top = "-9999px";
+ reactionTimes = [];
 
-    obstacle.classList.remove("destroy");
+ roundFinished = false;
 
-    reactionTimes = [];
-    roundFinished = false;
+ obstacle.style.display =
+  "none";
 
-    resetPlayers();
+ obstacle.classList.remove(
+  "destroy"
+ );
 
-    const delay =
-        1000 + Math.random() * 2000;
+ clearTimeout(nextRoundTimer);
 
-    nextRoundTimer =
-        setTimeout(spawnMeteor, delay);
+ nextRoundTimer =
+  setTimeout(
+   spawnMeteor,
+   1000 + Math.random() * 2000
+  );
 }
 
 function spawnMeteor() {
 
-    obstacleId++;
-    const myId = obstacleId;
+ if (!gameStarted) return;
+ if (obstacleActive) return;
 
-    clearTimeout(nextRoundTimer);
-    cancelAnimationFrame(moveAnimation);
+ locked = [
+  false,
+  false,
+  false,
+  false
+ ];
 
- currentReal = Math.random() < 0.4;
+ obstacleActive = true;
 
-    obstacle.classList.remove("destroy");
+ currentReal =
+  Math.random() < 0.4;
 
-   obstacle.style.display = "block";
+ obstacle.src =
+  currentReal
+   ? realImages[0]
+   : fakeImages[
+      Math.floor(
+       Math.random() *
+       fakeImages.length
+      )
+     ];
 
-    const fromLeft = Math.random() < 0.5;
+ const fromLeft =
+  Math.random() < 0.5;
 
-    let x = fromLeft
-        ? -120
-        : gameArea.clientWidth + 120;
+ let x =
+  fromLeft
+   ? -120
+   : gameArea.clientWidth + 120;
 
-    const y = 75;
+ const speed =
+  fromLeft
+   ? 15
+   : -15;
 
-    const speed = fromLeft ? 15 : -15;
+ obstacle.style.display =
+  "block";
 
-    obstacle.style.left = x + "px";
-    obstacle.style.top = y + "px";
+ obstacle.style.top = "75px";
 
-    obstacleActive = true;
+ meteorStartTime =
+  performance.now();
 
-    meteorStartTime = performance.now();
+ message.textContent = "";
 
-  message.textContent = "";
+ function move() {
 
-if (currentReal) {
+  if (
+   !obstacleActive ||
+   roundFinished
+  ) {
+   return;
+  }
 
-    obstacle.src = "img/隕石.png";
+  x += speed;
 
-    const alivePlayers =
-        4 - getFlyingCount();
+  obstacle.style.left =
+   x + "px";
 
-    if (alivePlayers <= 0) {
+  const width =
+   obstacle.offsetWidth;
+if (
+ (speed > 0 &&
+  x > gameArea.clientWidth + width)
+ ||
+ (speed < 0 &&
+  x < -width)
+){
 
-        obstacleActive = false;
+ obstacleActive = false;
 
-        obstacle.style.display = "none";
+ obstacle.style.display = "none";
 
-        flying = [false, false, false, false];
+ if(currentReal){
 
-        nextRoundTimer =
-            setTimeout(nextRound, 1500);
+  const visibleTime =
+   performance.now() -
+   meteorStartTime;
 
-        return;
-    }
+  // 押していない人だけ加算
+  for(let i = 0; i < 4; i++){
 
-} else {
+   const pressed =
+    reactionTimes.find(
+     p => p.id === i
+    );
 
-    obstacle.src =
-        fakeImages[
-            Math.floor(
-                Math.random() * fakeImages.length
-            )
-        ];
-}
-    function move() {
+   if(!pressed){
 
-        if (
-            !obstacleActive ||
-            roundFinished ||
-            myId !== obstacleId
-        ) {
-            return;
-        }
+    totalTimes[i] +=
+     Math.floor(visibleTime);
 
-        x += speed;
+   }
+  }
 
-        obstacle.style.left = x + "px";
+  updateResult();
 
-        const obstacleWidth =
-            obstacle.offsetWidth;
+  message.textContent =
+   "隕石を取り逃した！";
+ }
 
-        if (
-            speed > 0 &&
-            x > gameArea.clientWidth + obstacleWidth
-        ) {
+ endRound();
 
-            obstacleActive = false;
-
-            cancelAnimationFrame(moveAnimation);
-
-            obstacle.style.display = "none";
-            obstacle.style.left = "-9999px";
-
-            endMeteor();
-
-            return;
-        }
-
-        if (
-            speed < 0 &&
-            x < -obstacleWidth
-        ) {
-
-            obstacleActive = false;
-
-            cancelAnimationFrame(moveAnimation);
-
-            obstacle.style.display = "none";
-            obstacle.style.left = "-9999px";
-
-            endMeteor();
-
-            return;
-        }
-
-        moveAnimation =
-            requestAnimationFrame(move);
-    }
-
-    move();
+ return;
 }
 
-function endMeteor() {
+  
 
-    if (currentReal) {
+  animationId =
+   requestAnimationFrame(move);
+ }
 
-        realMeteorCount++;
+ move();
+}function endRound() {
 
-        reactionTimes.sort(
-            (a, b) => a.time - b.time
-        );
+ if (currentReal) {
 
-        const pointTable = [4, 3, 2, 1];
+  realMeteorCount++;
 
-        reactionTimes.forEach((player, index) => {
+  reactionTimes.forEach(player => {
 
-            if (index < pointTable.length) {
-                scores[player.id] += pointTable[index];
-            }
-        });
+   totalTimes[player.id] +=
+    Math.floor(player.time);
 
-        updateScoreDisplay();
+  });
 
-        flying = [false, false, false, false];
+  updateResult();
 
-        if (realMeteorCount >= 3) {
+  if (realMeteorCount >= 3) {
 
-            finishGame();
-            return;
-        }
-    }
+   finishGame();
+   return;
+  }
+ }
 
-    nextRoundTimer =
-        setTimeout(nextRound, 1500);
+ clearTimeout(nextRoundTimer);
+
+ nextRoundTimer =
+  setTimeout(
+   nextRound,
+   1500
+  );
 }
 
 function finishGame() {
 
-    clearTimeout(nextRoundTimer);
-    cancelAnimationFrame(moveAnimation);
+ gameStarted = false;
 
-    gameStarted = false;
+ clearTimeout(nextRoundTimer);
 
-    const maxScore =
-        Math.max(...scores);
+ cancelAnimationFrame(
+  animationId
+ );
 
-    const winners = [];
+ obstacle.style.display =
+  "none";
 
-    scores.forEach((score, index) => {
+ const minTime =
+  Math.min(...totalTimes);
 
-        if (score === maxScore) {
-            winners.push(index + 1);
-        }
-    });
+ const winners = [];
 
-    obstacle.style.display = "none";
-if (winners.length === 1) {
+ totalTimes.forEach(
+  (time, index) => {
 
-    message.textContent =
-        `${winners[0]}P 優勝！`;
+   if (time === minTime) {
 
-} else {
+    winners.push(
+     index + 1
+    );
 
-    message.textContent =
-        `${winners.join("P・")}P 同点優勝！`;
-}
+   }
+  }
+ );
+
+ if (winners.length === 1) {
+
+  message.textContent =
+   `${winners[0]}P 優勝！`;
+
+ } else {
+
+  message.textContent =
+   `${winners.join("P・")}P 同点優勝！`;
+
+ }
+
+const ranking = [
+ { player: 1, time: totalTimes[0] },
+ { player: 2, time: totalTimes[1] },
+ { player: 3, time: totalTimes[2] },
+ { player: 4, time: totalTimes[3] }
+];
+
+ranking.sort((a, b) => a.time - b.time);
+
+message.textContent =
+ `優勝：${ranking[0].player}P`;
 
 result.innerHTML =
-    `最終得点<br>
-    1P:${scores[0]}点　
-    2P:${scores[1]}点　
-    3P:${scores[2]}点　
-    4P:${scores[3]}点`;
+ `最終順位<br><br>
+
+ 1位：${ranking[0].player}P　
+ ${ (ranking[0].time / 1000).toFixed(3) }秒<br>
+
+ 2位：${ranking[1].player}P　
+ ${ (ranking[1].time / 1000).toFixed(3) }秒<br>
+
+ 3位：${ranking[2].player}P　
+ ${ (ranking[2].time / 1000).toFixed(3) }秒<br>
+
+ 4位：${ranking[3].player}P　
+ ${ (ranking[3].time / 1000).toFixed(3) }秒`;
 }
 
-document.addEventListener("keydown", (e) => {
+document.addEventListener(
+ "keydown",
+ e => {
 
-    if (e.repeat) return;
+  if (e.repeat) return;
 
-    const key =
-        e.key.toLowerCase();
+  if (e.code === "Space") {
 
-    if (e.code === "Space") {
+   if (!gameStarted) {
+    startGame();
+   }
 
-        if (!gameStarted) {
-            startGame();
-        }
+   return;
+  }
 
-        return;
-    }
+  const key =
+   e.key.toLowerCase();
 
-    if (!(key in keys)) return;
+  if (!(key in keys))
+   return;
 
-    if (!gameStarted) return;
+  if (!gameStarted)
+   return;
 
-    if (!obstacleActive) return;
+  const player =
+   keys[key];
 
-    const playerIndex = keys[key];
+  // 同じ物体で再入力禁止
+  if (locked[player])
+   return;
 
-    if (currentReal) {
+  // 何も出ていない時
+  if (!obstacleActive) {
 
-        if (roundFinished) return;
+   locked[player] = true;
 
-        if (flying[playerIndex]) return;
+   totalTimes[player] += 1000;
 
-        const alreadyPressed =
-            reactionTimes.find(
-                p => p.id === playerIndex
-            );
+   updateResult();
 
-        if (alreadyPressed) return;
+   players[player]
+    .classList.add("loser");
 
-        const reactionTime =
-            Math.floor(
-                performance.now() -
-                meteorStartTime
-            );
+   message.textContent =
+    `${player + 1}P フライング！（+1000ms）`;
 
-        reactionTimes.push({
-            id: playerIndex,
-            time: reactionTime
-        });
+   return;
+  }
 
-        chars[playerIndex].src =
-            attackImg;
+  // 本物
+  if (currentReal) {
 
-        players[playerIndex]
-            .classList.add("winner");
+   const alreadyPressed =
+    reactionTimes.find(
+     p => p.id === player
+    );
 
-        players[playerIndex]
-            .classList.add("attack");
+   if (alreadyPressed)
+    return;
 
-        const alivePlayers =
-            4 - getFlyingCount();
+   locked[player] = true;
 
-        if (
-            reactionTimes.length >=
-            alivePlayers
-        ) {
+   reactionTimes.push({
+    id: player,
+    time:
+     performance.now() -
+     meteorStartTime
+   });
 
-            roundFinished = true;
+   chars[player].src =
+    attackImg;
 
-            obstacleActive = false;
+   players[player]
+    .classList.add("winner");
 
-            cancelAnimationFrame(moveAnimation);
+   players[player]
+    .classList.add("attack");
 
-            obstacle.classList.add("destroy");
+   if (
+    reactionTimes.length === 4
+   ) {
 
-            message.textContent =
-                "隕石破壊！";
+    roundFinished = true;
 
-            setTimeout(() => {
+    cancelAnimationFrame(
+     animationId
+    );
 
-                obstacleActive = false;
+    obstacle.classList.add(
+     "destroy"
+    );
 
-                cancelAnimationFrame(moveAnimation);
+    message.textContent =
+     "隕石破壊！";
 
-                obstacle.style.display = "none";
-                obstacle.style.left = "-9999px";
-                obstacle.style.top = "-9999px";
+    setTimeout(() => {
 
-                obstacle.classList.remove("destroy");
+     obstacle.classList.remove(
+      "destroy"
+     );
 
-                obstacleId++;
+     obstacle.style.display =
+      "none";
 
-                endMeteor();
+     obstacleActive = false;
 
-            }, 300);
-        }
+     endRound();
 
-    } else {
+    }, 300);
+   }
 
-        if (flying[playerIndex]) return;
+  }
+  // 偽物
+  else {
 
-        flying[playerIndex] = true;
+   locked[player] = true;
 
-        players[playerIndex]
-            .classList.add("loser");
+   totalTimes[player] += 1000;
 
-      message.textContent =
-    `${playerIndex + 1}P フライング！`;
-    }
-});
+   updateResult();
+
+   players[player]
+    .classList.add("loser");
+
+   message.textContent =
+    `${player + 1}P フライング！（+1000ms）`;
+  }
+ }
+);
+// 初期表示
+updateResult();

@@ -1,84 +1,128 @@
 body{
-    margin:0;
-    background:#dff5ff;
-    font-family:sans-serif;
-    text-align:center;
+ margin:0;
+ padding:5px;
+ background:#dff5ff;
+ font-family:"Yu Gothic",sans-serif;
+ text-align:center;
+ box-sizing:border-box;
+ overflow:hidden;
 }
 
 h1{
-    margin:20px 0;
-    font-size:48px;
+ margin:5px 0;
+ font-size:clamp(28px,4vw,48px);
 }
 
 #message{
-    height:60px;
-    font-size:36px;
-    font-weight:bold;
+ min-height:35px;
+ font-size:clamp(18px,2vw,28px);
+ font-weight:bold;
 }
 
 #gameArea{
-    width:1000px;
-    height:250px;
-    margin:auto;
-    border:4px solid #333;
-    background:white;
-    overflow:hidden;
-    position:relative;
+ width:min(95vw,850px);
+ height:160px;
+
+ margin:auto;
+
+ border:4px solid #333;
+ background:white;
+
+ border-radius:12px;
+
+ position:relative;
+ overflow:hidden;
 }
 
 #obstacle{
-    position:absolute;
-    width:100px;
-    height:100px;
-    display:none;
+ position:absolute;
+ width:80px;
+ height:80px;
+ display:none;
 }
 
 #players{
-    display:flex;
-    justify-content:center;
-    gap:30px;
-    margin-top:30px;
+ width:min(95vw,850px);
+
+ margin:10px auto;
+
+ display:flex;
+ justify-content:space-around;
+ align-items:flex-end;
+
+ gap:8px;
 }
 
 .player{
-    width:160px;
+ flex:1;
+ max-width:130px;
+
+ background:white;
+
+ border:2px solid #333;
+ border-radius:12px;
+
+ padding:5px;
 }
 
 .char{
-    width:120px;
+ width:100%;
+ max-width:90px;
+ height:auto;
+}
+
+.player h2{
+ margin:2px 0;
+ font-size:clamp(16px,1.8vw,22px);
+}
+
+.player p{
+ margin:0;
+ font-size:clamp(11px,1.2vw,16px);
 }
 
 .attack{
-    transform:scale(1.2);
+ transform:scale(1.1);
 }
 
 .winner{
-    filter:drop-shadow(0 0 15px gold);
+ border-color:gold;
+ box-shadow:0 0 15px gold;
 }
 
 .loser{
-    opacity:0.3;
+ border-color:red;
+ opacity:0.6;
 }
 
 .destroy{
-    animation:explode .3s forwards;
+ animation:explode .3s forwards;
 }
 
 @keyframes explode{
+ 0%{
+  transform:scale(1);
+  opacity:1;
+ }
 
-    0%{
-        transform:scale(1);
-        opacity:1;
-    }
-
-    100%{
-        transform:scale(2);
-        opacity:0;
-    }
+ 100%{
+  transform:scale(2);
+  opacity:0;
+ }
 }
 
 #result{
-    margin-top:20px;
-    font-size:28px;
-    font-weight:bold;
+ margin-top:8px;
+
+ font-size:clamp(16px,1.8vw,24px);
+
+ background:white;
+
+ display:inline-block;
+
+ padding:8px 15px;
+
+ border-radius:12px;
+
+ border:2px solid #333;
 }
