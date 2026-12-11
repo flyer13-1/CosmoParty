@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>天候エフェクト</title>
+
+<style>
+
+body{
+    margin:0;
+    overflow:hidden;
+    text-align:center;
+    transition:background 1s;
+}
+
+h1{
+    color:white;
+    margin-top:50px;
+    position:relative;
+    z-index:100;
+}
+
+.rain{
+    position:fixed;
+    width:2px;
+    height:20px;
+    background:white;
+    animation:rainFall 1s linear forwards;
+}
+
+@keyframes rainFall{
+    from{
+        transform:translateY(-50px);
+    }
+    to{
+        transform:translateY(100vh);
+    }
+}
+
+.snow{
+    position:fixed;
+    color:white;
+    font-size:20px;
+    animation:snowFall 5s linear forwards;
+}
+
+@keyframes snowFall{
+    from{
+        transform:translateY(-50px);
+    }
+    to{
+        transform:translateY(110vh);
+    }
+}
+
+.lightning{
+    position:fixed;
+    inset:0;
+    background:white;
+    opacity:0;
+    pointer-events:none;
+}
+
+.flash{
+    animation:flash 0.2s;
+}
+
+@keyframes flash{
+    0%{opacity:0;}
+    50%{opacity:0.9;}
+    100%{opacity:0;}
+}
+
+</style>
+</head>
+<body>
+
+<h1 id="weather">☀️ 晴れ</h1>
+
+<div id="lightning" class="lightning"></div>
+
+<script>
+
+let weather = "sunny";
+
+const weathers = [
+    "sunny",
+    "rain",
+    "snow",
+    "storm"
+];
+
+const weatherText =
+    document.getElementById("weather");
+
+function updateWeather(){
+
+    switch(weather){
+
+        case "sunny":
+
+            weatherText.textContent =
+                "☀️ 晴れ";
+
+            document.body.style.background =
+                "#87CEEB";
+
+            break;
+
+        case "rain":
+
+            weatherText.textContent =
+                "🌧 雨";
+
+            document.body.style.background =
+                "#607D8B";
+
+            break;
+
+        case "snow":
+
+            weatherText.textContent =
+                "❄ 雪";
+
+            document.body.style.background =
+                "#B3E5FC";
+
+            break;
+
+        case "storm":
+
+            weatherText.textContent =
+                "⚡ 雷";
+
+            document.body.style.background =
+                "#263238";
+
+            break;
+    }
+}
+
+function createRain(){
+
+    if(weather !== "rain") return;
+
+    const drop =
+        document.createElement("div");
+
+    drop.className = "rain";
+
+    drop.style.left =
+        Math.random()*window.innerWidth+"px";
+
+    document.body.appendChild(drop);
+
+    setTimeout(()=>{
+        drop.remove();
+    },1000);
+}
+
+function createSnow(){
+
+    if(weather !== "snow") return;
+
+    const flake =
+        document.createElement("div");
+
+    flake.className = "snow";
+
+    flake.textContent = "❄";
+
+    flake.style.left =
+        Math.random()*window.innerWidth+"px";
+
+    flake.style.fontSize =
+        (10 + Math.random()*30)+"px";
+
+    document.body.appendChild(flake);
+
+    setTimeout(()=>{
+        flake.remove();
+    },5000);
+}
+
+function createLightning(){
+
+    if(weather !== "storm") return;
+
+    if(Math.random() < 0.03){
+
+        const flash =
+            document.getElementById("lightning");
+
+        flash.classList.add("flash");
+
+        setTimeout(()=>{
+            flash.classList.remove("flash");
+        },200);
+    }
+}
+
+setInterval(createRain,30);
+
+setInterval(createSnow,150);
+
+setInterval(createLightning,100);
+
+setInterval(()=>{
+
+    const random =
+        Math.floor(
+            Math.random()*weathers.length
+        );
+
+    weather = weathers[random];
+
+    updateWeather();
+
+},5000);
+
+updateWeather();
+
+</script>
+
+</body>
+</html>
+</body>
+</html>
