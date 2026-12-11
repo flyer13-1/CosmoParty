@@ -24,10 +24,14 @@
                       読めないので属性で渡している
   ・data-game       … このゲームの game.id。終了時にリザルトへ送り、
                       score.game_id に入る（GLuckCon が game テーブルから引いた値）
+  ・data-lv         … 難易度の名前。ゲーム選択（またはランダム）で決めた値が
+                      セッションに入っているので、それを渡す。
+                      1ラウンドの長さが変わる
 --%>
 <div class="gameArea" id="game"
      data-image-path="${pageContext.request.contextPath}/img/"
-     data-game="${gameId}">
+     data-game="${gameId}"
+     data-lv="${sessionScope.lvName}">
 
     <!-- Aエリア（上半分） -->
     <div id="areaA" class="areaA">
@@ -42,7 +46,10 @@
     <!-- ラウンド -->
     <div id="roundLabel">ROUND 1</div>
 
-    <!-- 残り時間 -->
+    <!-- 難易度（1ラウンドの長さが変わる） -->
+    <div id="lvLabel">難易度：<span id="lv">-</span></div>
+
+    <!-- 残り時間（最初の数字は GLuck.js が難易度で入れ直す） -->
     <div id="timer">5</div>
 
     <!-- 判定の文 -->

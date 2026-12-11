@@ -8,7 +8,8 @@
    【ルール】
      ・画面は上が A、下が B の2つに分かれている
      ・自分のコントローラの十字キー（左スティックでも可）で自分のアバターを動かす
-     ・1ラウンド5秒。時間切れになった瞬間に SAFE な側が決まり、
+     ・1ラウンドの長さは難易度で決まる（easy 7秒 / normal 5秒 / hard 3秒）。
+       時間切れになった瞬間に SAFE な側が決まり、
        そこにいなかった人は脱落（爆発）
      ・SAFE の選び方（元のまま）
        　- 生き残りが片側だけなら、全滅しないようにその側を SAFE にする
@@ -37,13 +38,17 @@
      通知を出すだけで、ゲームは止めない（切断で遷移はしない決まり）
 
    【HTML側の前提】
-     #game[data-image-path][data-game]
+     #game[data-image-path][data-game][data-lv]
                         … 画面全体の枠
                           data-image-path は画像フォルダのURL
                           data-game       はこのゲームの game.id（GLuckCon が入れる）
+                          data-lv         は難易度の名前（easy / normal / hard）。
+                                          ゲーム選択で決めた値がセッションに
+                                          入っているので、JSPがそれを渡す
      #players           … Pのアバターを入れる枠
      #areaA / #areaB    … 上半分・下半分
      #roundLabel        … 今のラウンド
+     #lv                … 難易度の名前（出すだけ）
      #timer             … 残り時間（秒）
      #resultText        … 判定の文
    ========================================================== */
@@ -61,6 +66,7 @@ const area = document.getElementById("players"); // Pの丸を入れる枠
 const areaA = document.getElementById("areaA"); // 上半分
 const areaB = document.getElementById("areaB"); // 下半分
 const roundText = document.getElementById("roundLabel"); // 今のラウンド
+const lvText = document.getElementById("lv"); // 難易度（出すだけ）
 const timeText = document.getElementById("timer"); // 残り時間
 const msg = document.getElementById("resultText"); // 判定の文
 
@@ -69,7 +75,23 @@ const RSURL = "ResultCon"; // リザルトの入口（同じ階層なので相�
 const IMG = game.dataset.imagePath || ""; // 画像フォルダのURL（JSPが入れる）
 const GAME = game.dataset.game || ""; // このゲームの game.id（JSPが入れる）
 
-const ROUND = 5; // 1ラウンドの長さ（秒）。元は確認用の30秒だった
+// 難易度ごとの設定。ゲーム選択（またはランダム）で選んだ難易度の名前が
+// JSPから data-lv で来るので、それで引く
+//   round … 1ラウンドの長さ（秒）。短いほど動いて迷う余裕が無くなる
+// ※ SAFE の決め方（下の pick）は難易度では変えない。
+//   どの難易度でも「かたよらない」ままにしておく
+const LV = {
+  easy: { round: 7 },
+  normal: { round: 5 }, // 元のゲームの本番の値
+  hard: { round: 3 },
+};
+
+const LVD = "normal"; // 難易度が来なかったとき（画面を直接開いた）の既定
+
+// この回の難易度。LV に無い名前が来ても既定に落とすので、画面は必ず動く
+const lv = LV[game.dataset.lv] || LV[LVD];
+
+const ROUND = lv.round; // 1ラウンドの長さ（秒）
 const SHOW = 2500; // 判定を見せる時間（ミリ秒）
 const END_WAIT = 2500; // 優勝を見せる時間（ミリ秒）。経ったらリザルトへ
 
@@ -121,9 +143,11 @@ let bCnt = 0; // B が SAFE になった回数
 /* ----------------------------------------------------------
    init(): 画面を開いたときの準備
    1. 人数選択で決めた人数を取り出す
-   2. Pの丸を人数ぶん作る
+   2. Pのアバターを人数ぶん作る
    3. コントローラが抜けたときに呼ばれる関数を登録する
-   4. 1ラウンド目を始めて、見張りを動かし始める
+   4. 今の難易度を出す（textContent で入れる。属性から来た文字なので、
+      HTMLとして読ませない）
+   5. 1ラウンド目を始めて、見張りを動かし始める
    ※ 呼び出しはファイルの一番最後（下の「起動」）
    ---------------------------------------------------------- */
 function init() {
@@ -133,7 +157,10 @@ function init() {
 
   GP.onCut(cut); // 3.
 
-  start(); // 4.
+  // 知らない名前が来たときは既定で動くので、画面にも既定の名前を出す
+  lvText.textContent = LV[game.dataset.lv] ? game.dataset.lv : LVD; // 4.
+
+  start(); // 5.
 
   last = performance.now();
   window.requestAnimationFrame(loop);
@@ -482,6 +509,7 @@ function key(e) {
    ・rank1 が1位のP番号。score と name と col はP番号ごと
    ・name と col はDBと画像に使う。サーバは誰がログインしているかを
      持っていない（ログインの結果はブラウザ側にしかない）ので、ここで渡す
+   ・disp はリザルトに出す文字（例：3 ラウンド）。DBに入るのは score だけ
    ・game はこのゲームの game.id。これが無いとDBには残らない
    ---------------------------------------------------------- */
 function send() {
@@ -495,6 +523,7 @@ function send() {
 
   for (let p = 0; p < n; p++) {
     frm.appendChild(hide("score" + (p + 1), pls[p].pass));
+    frm.appendChild(hide("disp" + (p + 1), pls[p].pass + " ラウンド"));
     frm.appendChild(hide("name" + (p + 1), GP.pl(p).name));
     frm.appendChild(hide("col" + (p + 1), GP.pl(p).col));
   }

@@ -21,10 +21,14 @@
                           読めないので属性で渡している
       ・data-game       … このゲームの game.id。終了時にリザルトへ送り、
                           score.game_id に入る（GChikinCon が game テーブルから引いた値）
+      ・data-lv         … 難易度の名前。ゲーム選択（またはランダム）で決めた値が
+                          セッションに入っているので、それを渡す。
+                          隕石が届くまでの速さが変わる
     --%>
     <main id="game"
           data-image-path="${pageContext.request.contextPath}/img/"
-          data-game="${gameId}">
+          data-game="${gameId}"
+          data-lv="${sessionScope.lvName}">
 
         <!-- ゲームタイトル -->
         <header class="game-header">
@@ -37,6 +41,7 @@
             <div class="start-panel">
                 <h2>READY</h2>
                 <p>自分のコントローラの A / B / X / Y で撃つ</p>
+                <p class="lv-line">難易度：<span id="lv">-</span></p>
                 <div id="countdown" class="count-num">3</div>
             </div>
         </section>

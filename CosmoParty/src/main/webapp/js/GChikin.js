@@ -7,7 +7,7 @@
 
    【ルール】
      ・Pごとに自分の隕石が近づいてくる。近づく速さはPごとにばらばらで、
-       ぶつかるまで 10〜15 秒のどこか（毎回ランダム）
+       ぶつかるまでの時間は毎回ランダム（幅は難易度で決まる。下の LV）
      ・自分のコントローラの A / B / X / Y を押すと振り向き、
        0.2秒後にレーザーを撃つ。撃てた時点までに引きつけた距離が点数
      ・引きつけるほど高得点。ただし振り向いてから撃つまでの 0.2秒の間に
@@ -35,13 +35,17 @@
      通知を出すだけで、ゲームは止めない（切断で遷移はしない決まり）
 
    【HTML側の前提】
-     #game[data-image-path][data-game]
+     #game[data-image-path][data-game][data-lv]
                         … 画面全体の枠
                           data-image-path は画像フォルダのURL（モジュールからは
                                            JSP の contextPath が読めないので属性で受け取る）
                           data-game       はこのゲームの game.id（GChikinCon が入れる）
+                          data-lv         は難易度の名前（easy / normal / hard）。
+                                           ゲーム選択で決めた値がセッションに
+                                           入っているので、JSPがそれを渡す
      #gameArea          … Pごとの区画を入れる枠
      #startScreen       … 開始前のカウントダウン。#countdown に数字を出す
+     #lv                … 難易度の名前（開始前に出すだけ）
      #resultScreen      … 終了の表示。#resultList に全員ぶんを並べる
    ========================================================== */
 "use strict"; //jsのモード
@@ -57,6 +61,7 @@ const game = document.getElementById("game"); // 画面全体（属性の受け�
 const area = document.getElementById("gameArea"); // Pごとの区画を入れる枠
 const startScreen = document.getElementById("startScreen"); // 開始前
 const countText = document.getElementById("countdown"); // カウントダウンの数字
+const lvText = document.getElementById("lv"); // 難易度（出すだけ）
 const resultScreen = document.getElementById("resultScreen"); // 終了の表示
 const resultList = document.getElementById("resultList"); // 全員ぶんの結果
 
@@ -65,8 +70,22 @@ const RSURL = "ResultCon"; // リザルトの入口（同じ階層なので相�
 const IMG = game.dataset.imagePath || ""; // 画像フォルダのURL（JSPが入れる）
 const GAME = game.dataset.game || ""; // このゲームの game.id（JSPが入れる）
 
-const MINT = 10000; // 隕石が届くまでの最短（ミリ秒）
-const MAXT = 15000; // 隕石が届くまでの最長（ミリ秒）
+// 難易度ごとの設定。ゲーム選択（またはランダム）で選んだ難易度の名前が
+// JSPから data-lv で来るので、それで引く
+//   min / max … 隕石が届くまでの時間の幅（ミリ秒）。Pごとにこの幅で抽選する
+// 速く届くほど、引きつけるか早めに撃つかの判断が難しくなる。
+// ※ 振り向いてから撃つまでの時間（COOL）は難易度では変えない。
+//   遅くすると「操作が効いていない・不具合」と思われてしまうため
+const LV = {
+  easy: { min: 12000, max: 16000 },
+  normal: { min: 10000, max: 15000 }, // 元のゲームと同じ
+  hard: { min: 7000, max: 12000 },
+};
+
+const LVD = "normal"; // 難易度が来なかったとき（画面を直接開いた）の既定
+
+// この回の難易度。LV に無い名前が来ても既定に落とすので、画面は必ず動く
+const lv = LV[game.dataset.lv] || LV[LVD];
 
 // 振り向いてから発射までの時間（ミリ秒）。この間も隕石は近づくので、
 // 長くするほど「待つ」危険が増え、短くするほど操作どおりに撃てる。
@@ -110,7 +129,9 @@ let poller = null; // コントローラを見るタイマー
    1. 人数選択で決めた人数を取り出す
    2. Pごとの区画を人数ぶん作る
    3. コントローラが抜けたときに呼ばれる関数を登録する
-   4. 3・2・1 を出してから始める
+   4. 今の難易度を出す（textContent で入れる。属性から来た文字なので、
+      HTMLとして読ませない）
+   5. 3・2・1 を出してから始める
    ※ 呼び出しはファイルの一番最後（下の「起動」）
    ---------------------------------------------------------- */
 function init() {
@@ -120,7 +141,10 @@ function init() {
 
   GP.onCut(cut); // 3.
 
-  count(CNT); // 4.
+  // 知らない名前が来たときは既定で動くので、画面にも既定の名前を出す
+  lvText.textContent = LV[game.dataset.lv] ? game.dataset.lv : LVD; // 4.
+
+  count(CNT); // 5.
 }
 
 /* ----------------------------------------------------------
@@ -145,14 +169,14 @@ function count(left) {
 
 /* ----------------------------------------------------------
    start(): 全員ぶんの隕石を動かし始める
-   ・隕石が届くまでの時間はPごとに MINT〜MAXT のランダム
+   ・隕石が届くまでの時間はPごとにランダム（幅は難易度で決まる）
    ---------------------------------------------------------- */
 function start() {
   const now = performance.now();
 
   pls.forEach((s) => {
     s.startTime = now;
-    s.limit = MINT + Math.random() * (MAXT - MINT);
+    s.limit = lv.min + Math.random() * (lv.max - lv.min);
   });
 
   playing = true;
@@ -427,12 +451,22 @@ function rank() {
 }
 
 /* ----------------------------------------------------------
+   disp(s): リザルトに出す「見せる用」の文字
+   ・score は数字だけなので、単位を付けて読めるようにする
+   ・隕石が届いた人は 0 m ではなく OUT と出す（0点の理由が分かる）
+   ---------------------------------------------------------- */
+function disp(s) {
+  return s.state === "out" ? "OUT" : `${s.score} m`;
+}
+
+/* ----------------------------------------------------------
    send(): 順位と点数をリザルトへ送る（GTap.js と同じ形）
    ・aタグでは行けないので form を作って POST する
      （GETのクエリにすると、結果がURLに出てしまう）
    ・rank1 が1位のP番号。score と name と col はP番号ごと
    ・name と col はDBと画像に使う。サーバは誰がログインしているかを
      持っていない（ログインの結果はブラウザ側にしかない）ので、ここで渡す
+   ・disp はリザルトに出す文字（例：742 m / OUT）。DBに入るのは score だけ
    ・game はこのゲームの game.id。これが無いとDBには残らない
    ---------------------------------------------------------- */
 function send() {
@@ -446,6 +480,7 @@ function send() {
 
   for (let p = 0; p < n; p++) {
     frm.appendChild(hide("score" + (p + 1), pls[p].score));
+    frm.appendChild(hide("disp" + (p + 1), disp(pls[p])));
     frm.appendChild(hide("name" + (p + 1), GP.pl(p).name));
     frm.appendChild(hide("col" + (p + 1), GP.pl(p).col));
   }

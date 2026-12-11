@@ -483,6 +483,13 @@ button {
     color: #cfe6f7;
 }
 
+/* 今の難易度（隕石が届くまでの速さが変わる） */
+.start-panel .lv-line {
+    margin-top: 6px;
+    color: #ffd25e;
+    font-weight: bold;
+}
+
 /* カウントダウンの数字
    （元は人数を選ぶボタンと START ボタンだったが、人数は人数選択の画面で
      決まっているので、数えて自動で始める形にした） */
