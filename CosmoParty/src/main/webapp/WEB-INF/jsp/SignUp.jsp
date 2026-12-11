@@ -104,8 +104,12 @@
 				--%>
 				<div class="color-list" data-fwd>
 
+					<%-- 赤を初めから選んでおく。選ばれていないと ←→ を押すまで
+						 どの色にも印が付かず、アバターの見本も出ないため。
+						 checked はこの1つだけに付けること（2つ以上付けると
+						 後ろの方が勝つ） --%>
 					<label class="color-option"> <input type="radio"
-						name="color" value="1" required
+						name="color" value="1" required checked
 						data-ava="${pageContext.request.contextPath}/img/redAva.png">
 						<span class="color-circle" style="--avatar-color: #da290d;"></span>
 					</label> <label class="color-option"> <input type="radio"
