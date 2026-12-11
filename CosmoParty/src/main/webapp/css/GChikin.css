@@ -20,13 +20,24 @@ button {
 }
 
 /* ゲーム全体 */
+/* 背景の絵はここ（body ではなく #game）。
+   #game が画面いっぱいを覆っているので、body に敷いても見えないため。
+   ・暗幕（linear-gradient）は重ねない。ゲーム用に暗く描いてある絵なので、
+     重ねると潰れる
+   ・この上に乗る .player-screen の background は半透明なので、
+     絵はそのまま透けて見える
+   ・background-color は残す（絵が出るまでと、読めなかったとき用） */
 #game {
     width: 100%;
     height: 100%;
     position: relative;
     overflow: hidden;
-    background:
-        radial-gradient(ellipse at center, #17345b 0%, #09182e 55%, #030916 100%);
+
+    background-color: #050d1c;
+    background-image: url("../img/chikinBG.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
 }
 
 /* タイトル */
