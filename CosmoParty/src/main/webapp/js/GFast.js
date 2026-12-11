@@ -7,11 +7,14 @@
 
    【ルール】
      ・1〜3秒のばらばらな間をおいて、帯の中を物体が左右どちらかから横切る
-     ・物体は「隕石（本物）」が4割、「宇宙飛行士・ガスタンク（偽物）」が6割
+     ・物体は「隕石（本物）」が6割、「宇宙飛行士・ガスタンク（偽物）」が4割。
+       まず本物か偽物かを決めて、偽物ならその中から1つ選ぶ
      ・隕石が出たら、自分のコントローラの A / B / X / Y で撃つ。
        出てから押すまでの時間（ミリ秒）がそのまま自分の合計に足される
-     ・偽物を撃つ／何も出ていないのに撃つ＝フライングで ＋1秒
-     ・隕石を撃ち逃がすと、押さなかった人に「隕石が見えていた時間」が足される
+     ・しくじり方は3通りあり、それぞれ文と枠の色を分けてある
+         お手つき   … 偽物を撃った（＋1秒）
+         フライング … 何も出ていないのに撃った（＋1秒）
+         撃ち逃し   … 隕石に反応できなかった（見えていた時間ぶん）
      ・隕石が3回出たら終わり。合計時間がいちばん短い人の勝ち
      ・同じ物体に2回は反応できない（1回押したらその物体では終わり）
 
@@ -90,7 +93,8 @@ const FAKES = ["cosmo_astronaut_front_v2.png", "gasTank.png"];
 const IDLE = "sozai.png";
 const ATKI = "sozai2.png";
 
-const REAL = 0.4; // 本物が出る割合
+// 本物（隕石）が出る割合。残りの 4割が偽物で、その中から1つ選ぶ（FAKES）
+const REAL = 0.6;
 const NEED = 3; // 本物が何回出たら終わりか
 
 const WMIN = 1000; // 次の物体が出るまでの最短（ミリ秒）
@@ -265,11 +269,11 @@ function show() {
 }
 
 /* ----------------------------------------------------------
-   clear(): Pごとの枠の印（当たり・フライング）と絵を元に戻す
+   clear(): Pごとの枠の印（当たり・お手つき・撃ち逃し）と絵を元に戻す
    ---------------------------------------------------------- */
 function clear() {
   pls.forEach((s) => {
-    s.box.classList.remove("win", "miss");
+    s.box.classList.remove("win", "foul", "miss");
     s.img.src = IMG + IDLE;
     s.lock = false;
     s.hit = false;
@@ -374,15 +378,24 @@ function move(now) {
     if (real) {
       const seen = Math.floor(now - t0);
 
-      // 押さなかった人は、見えていた時間ぶんを損する
-      pls.forEach((s) => {
-        if (!s.hit) {
-          s.total += seen;
-          s.box.classList.add("miss");
-        }
+      // 押さなかった人は、見えていた時間ぶんを損する。
+      // 枠は "miss"（お手つきの "foul" とは別の色）
+      // ※ お手つきで lock が立っている人も hit は false なので、ここに入る。
+      //   偽物を撃ってから隕石を逃した、という二重のしくじりは起こらない
+      //   （物体が変わるたびに clear / spawn で lock を戻しているため）
+      const late = [];
+
+      pls.forEach((s, p) => {
+        if (s.hit) return;
+
+        s.total += seen;
+        s.box.classList.add("miss");
+        late.push(`${p + 1}P`);
       });
 
-      message.textContent = "隕石を撃ち逃した！";
+      // 誰が逃したのかを出す。全員ぶん1行にまとめると、当てた人まで
+      // 「撃ち逃した」と言われているように見えるため
+      message.textContent = `隕石を撃ち逃した！　${late.join(" ")}`;
       show();
     }
 
@@ -406,12 +419,16 @@ function shoot(p) {
 
   s.lock = true;
 
-  // 何も出ていない / 偽物を撃った
+  // 何も出ていない / 偽物を撃った。
+  // 罰はどちらも同じだが、何をやったのか分かるように文を分ける。
+  // 枠は "foul"（撃ち逃しの "miss" とは別の色）
   if (!live || !real) {
     s.total += PEN;
-    s.box.classList.add("miss");
+    s.box.classList.add("foul");
 
-    message.textContent = `${p + 1}P フライング！（＋1秒）`;
+    message.textContent = live
+      ? `${p + 1}P お手つき！　隕石じゃない（＋1秒）`
+      : `${p + 1}P フライング！　まだ出ていない（＋1秒）`;
 
     show();
     return;
