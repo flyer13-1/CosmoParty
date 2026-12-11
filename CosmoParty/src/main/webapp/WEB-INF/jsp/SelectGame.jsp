@@ -72,6 +72,10 @@
 				<div class="gameName">チキンレース</div>
 			</button>
 
+			<button type="button" class="gameBtn" data-game="ChoiceGame" data-fwd>
+				<div class="gameName">二者択一</div>
+			</button>
+
 			<!-- ここから下はまだ画面が無い（サーブレットが文字列を返すだけ）ので、
 			     押せないようにしてある。作れたら disabled と「準備中」を外す -->
 			<button type="button" class="gameBtn" data-game="Obstacle" disabled>
@@ -81,11 +85,6 @@
 
 			<button type="button" class="gameBtn" data-game="QuickDraw" disabled>
 				<div class="gameName">早打ち勝負</div>
-				<div class="soon">準備中</div>
-			</button>
-
-			<button type="button" class="gameBtn" data-game="ChoiceGame" disabled>
-				<div class="gameName">二者択一</div>
 				<div class="soon">準備中</div>
 			</button>
 
