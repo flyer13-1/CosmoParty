@@ -93,5 +93,8 @@ INSERT INTO settings (name) VALUES ('guest');
 INSERT INTO level (name) VALUES ('easy'), ('normal'), ('hard');
 
 -- 4. ゲーム名 (gameConf.md の8本。作らないものは消す)
+--    画面が出来たゲームだけ入れている。name は各ゲームのサーブレットが
+--    持っている文字列と同じにすること (GTapCon / GChikinCon)
 INSERT INTO game (name) VALUES
-  ('連打');
+  ('連打'),
+  ('チキンレース');

@@ -68,15 +68,14 @@
 				<div class="gameName">心理戦</div>
 			</button>
 
+			<button type="button" class="gameBtn" data-game="ChickenRace" data-fwd>
+				<div class="gameName">チキンレース</div>
+			</button>
+
 			<!-- ここから下はまだ画面が無い（サーブレットが文字列を返すだけ）ので、
 			     押せないようにしてある。作れたら disabled と「準備中」を外す -->
 			<button type="button" class="gameBtn" data-game="Obstacle" disabled>
 				<div class="gameName">障害物避け</div>
-				<div class="soon">準備中</div>
-			</button>
-
-			<button type="button" class="gameBtn" data-game="ChickenRace" disabled>
-				<div class="gameName">チキンレース</div>
 				<div class="soon">準備中</div>
 			</button>
 
