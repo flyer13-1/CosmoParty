@@ -1,0 +1,6 @@
+eclipse.preferences.version=1
+#arguments=-Dorg.gradle.warning.mode\=all
+arguments=-Dorg.gradle.warning.mode\=all;-Porg.gradle.java.installations.paths\=C:/tools/pleiades/2025-12/java/8,C:/tools/pleiades/2025-12/java/11,C:/tools/pleiades/2025-12/java/17,C:/tools/pleiades/2025-12/java/21,C:/tools/pleiades/2025-12/java/25
+auto.sync=true
+### Mac はビルドスクリプトでパス書き換え (2022-06 で toolingapi が 7.4 で 17 対応になったためコメントアウト)
+# java.home=C:/tools/pleiades/2025-12/java/11

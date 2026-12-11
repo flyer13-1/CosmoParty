@@ -1,0 +1,375 @@
+@charset "UTF-8";
+
+/* ===================================== */
+/* 全体 */
+/* ===================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+}
+
+body {
+    background: #111;
+    font-family: "Yu Gothic", "Meiryo", sans-serif;
+    overflow: hidden;
+}
+
+.gameArea {
+    position: relative;
+
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+
+    overflow: hidden;
+}
+
+/* ===================================== */
+/* Aエリア */
+/* ===================================== */
+
+.areaA {
+    position: absolute;
+
+    top: 0;
+    left: 0;
+
+    width: 100%;
+    height: 50%;
+
+    background: #4f1d39;
+
+    border-bottom: 4px dashed white;
+}
+
+/* ===================================== */
+/* Bエリア */
+/* ===================================== */
+
+.areaB {
+    position: absolute;
+
+    bottom: 0;
+    left: 0;
+
+    width: 100%;
+    height: 50%;
+
+    background: #182c6d;
+}
+
+/* ===================================== */
+/* A/B文字 */
+/* ===================================== */
+
+.areaLetter {
+    position: absolute;
+
+    left: 50%;
+    top: 50%;
+
+    transform: translate(-50%, -50%);
+
+    color: white;
+
+    font-size: clamp(70px, 12vw, 150px);
+    font-weight: bold;
+
+    opacity: 0.3;
+}
+
+/* ===================================== */
+/* タイマー */
+/* ===================================== */
+
+#timer {
+    position: absolute;
+
+    top: 20px;
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    width: 90px;
+    height: 90px;
+
+    border-radius: 50%;
+
+    background: white;
+    border: 4px solid orange;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    font-size: 48px;
+    font-weight: bold;
+
+    z-index: 100;
+}
+
+/* ===================================== */
+/* ラウンド */
+/* ===================================== */
+
+#roundLabel {
+    position: absolute;
+
+    top: 25px;
+    left: 30px;
+
+    color: white;
+
+    font-size: 32px;
+    font-weight: bold;
+
+    z-index: 100;
+}
+
+/* ===================================== */
+/* 結果 */
+/* ===================================== */
+
+#resultText {
+    position: absolute;
+
+    top: 25px;
+    right: 30px;
+
+    color: white;
+
+    font-size: 30px;
+    font-weight: bold;
+
+    text-align: right;
+
+    z-index: 100;
+}
+
+/* ===================================== */
+/* 操作説明 */
+/* ===================================== */
+
+#controlGuide {
+    position: absolute;
+
+    bottom: 20px;
+    left: 20px;
+
+    color: white;
+
+    font-size: 18px;
+    font-weight: bold;
+
+    line-height: 1.8;
+
+    background: rgba(0, 0, 0, 0.45);
+
+    padding: 12px 20px;
+
+    border-radius: 10px;
+
+    z-index: 100;
+}
+
+/* ===================================== */
+/* プレイヤー共通 */
+/* ===================================== */
+
+.player {
+    position: absolute;
+
+    width: 80px;
+    height: 80px;
+
+    border-radius: 50%;
+    border: 4px solid white;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    color: white;
+    font-size: 24px;
+    font-weight: bold;
+
+    z-index: 20;
+
+    transform: translate(-50%, -50%);
+
+    transition: none;
+}
+
+/* ===================================== */
+/* プレイヤーカラー */
+/* ===================================== */
+
+.blue {
+    background: #3498db;
+}
+
+.green {
+    background: #27ae60;
+}
+
+.pink {
+    background: #e056fd;
+}
+
+.orange {
+    background: #f39c12;
+}
+
+/* ===================================== */
+/* 初期位置 */
+/* ===================================== */
+
+#p1 {
+    left: 25%;
+    top: 25%;
+}
+
+#p2 {
+    left: 65%;
+    top: 75%;
+}
+
+/* テスト中は非表示 */
+
+#p3,
+#p4 {
+    display: none;
+}
+
+/* ===================================== */
+/* SAFE */
+/* ===================================== */
+
+.safePlayer {
+    box-shadow:
+        0 0 20px #00ff00,
+        0 0 40px #00ff00;
+}
+
+/* ===================================== */
+/* OUT */
+/* ===================================== */
+
+.out {
+    opacity: 0.3;
+}
+
+/* ===================================== */
+/* 爆発 */
+/* ===================================== */
+
+.explosion {
+    position: fixed;
+
+    width: 120px;
+    height: 120px;
+
+    border-radius: 50%;
+
+    background: radial-gradient(
+        circle,
+        #ffffff 0%,
+        #ffff00 20%,
+        #ff9800 50%,
+        #ff3300 75%,
+        transparent 100%
+    );
+
+    pointer-events: none;
+
+    z-index: 999;
+
+    animation: explodeEffect 1s forwards;
+}
+
+@keyframes explodeEffect {
+
+    0% {
+        transform: translate(-50%, -50%) scale(0.3);
+        opacity: 1;
+    }
+
+    50% {
+        transform: translate(-50%, -50%) scale(1.8);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(3);
+        opacity: 0;
+    }
+}
+
+/* ===================================== */
+/* 優勝 */
+/* ===================================== */
+
+.winner {
+    box-shadow:
+        0 0 30px gold,
+        0 0 60px gold;
+
+    border-color: gold;
+}
+
+/* ===================================== */
+/* SAFE/DANGER演出 */
+/* ===================================== */
+
+.areaSafe {
+    box-shadow:
+        inset 0 0 70px rgba(0, 255, 0, 0.6);
+}
+
+.areaDanger {
+    box-shadow:
+        inset 0 0 90px rgba(255, 0, 0, 0.7);
+}
+
+/* ===================================== */
+/* 小さい画面 */
+/* ===================================== */
+
+@media (max-width: 700px) {
+
+    #roundLabel {
+        font-size: 20px;
+        left: 10px;
+    }
+
+    #timer {
+        width: 65px;
+        height: 65px;
+        font-size: 34px;
+    }
+
+    #resultText {
+        font-size: 20px;
+        right: 10px;
+    }
+
+    .player {
+        width: 60px;
+        height: 60px;
+        font-size: 18px;
+    }
+
+    #controlGuide {
+        font-size: 13px;
+        bottom: 10px;
+        left: 10px;
+    }
+}
