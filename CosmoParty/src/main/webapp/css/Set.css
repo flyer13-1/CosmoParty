@@ -3,7 +3,9 @@ body {
     color: #ffffff;
     font-family: sans-serif;
     margin: 0;
-    padding: 20px;
+    /* 下だけ広く取るのは、戻るボタンとガイドを下端に絶対配置しているため。
+       ここを空けておかないと、行が増えたときに中身が乗り上げる */
+    padding: 20px 20px 120px 20px;
     min-height: 100vh;
     box-sizing: border-box;
     text-align: center;
@@ -12,7 +14,7 @@ body {
 
 h1 {
     font-size: 50px;
-    margin: 10px auto 40px auto;
+    margin: 10px auto 20px auto;
     padding-bottom: 12px;
     border-bottom: 2px solid rgba(255, 255, 255, 0.8);
     width: 90%;
@@ -33,8 +35,15 @@ p {
     margin: 0 20px 0 0;
 }
 
+/* ==========================================================
+   ■ 行の間隔
+   ・言語 / BGM / 音量 の3行は、それぞれの中身に付けた上下の margin で
+     間隔を作っている（行を囲む要素が無いため）
+   ・1行あたり 20px。ここを大きくすると、下の戻る・ガイドに乗り上げる。
+     ノートPCの画面（高さ650pxほど）でも収まる値にしてある
+   ========================================================== */
 label {
-    margin: 60px 20px 0 0;
+    margin: 20px 20px 0 0;
 }
 
 button {
@@ -46,14 +55,14 @@ button {
     background-color: #ffffff;
     border-radius: 10px;
     border: 3px solid transparent;
-    margin: 50px 15px;
+    margin: 20px 15px;
     vertical-align: middle;
     cursor: pointer;
 }
 
 input[type="range"] {
     width: 685px;
-    margin-top: 60px;
+    margin-top: 20px;
     vertical-align: middle;
     accent-color: #f06020;
     cursor: pointer;
@@ -81,20 +90,68 @@ body>button:last-of-type {
      打ち消し合うのと、outline なら枠の分だけ大きさが変わらないため
    ========================================================== */
 button:focus,
-input[type="range"]:focus {
+input[type="range"]:focus,
+.bgm-list:focus {
     outline: 4px solid #f06020;
     outline-offset: 3px;
 }
 
 /* ==========================================================
-   ■ BGMのオンオフ
-   ・切っているときは Set.js が .off を付ける。文字だけだと
-     「オン」「オフ」の2文字しか違わず、遠目で分かりにくいため
+   ■ BGMのオンオフ（←→ で選ぶラジオ）
+   ・カーソルが当たるのは囲み（.bgm-list）の方。div は元から
+     フォーカスできないので baseMove が tabindex を付けている
+     → 上の :focus で枠が出る
+   ・ラジオの丸は隠して、選んでいる方の札を白く塗る。丸は小さくて
+     離れて見ると分からないため
+   ・塗るのは label ではなく中の span。CSSは「input が checked のとき
+     その親を塗る」とは書けないので、隣の span を塗る形にする
+   ・上の p, label の指定（width:200px / font-size:50px / margin-top:20px）が
+     ここにも効いてしまうので、打ち消している
    ========================================================== */
-#bgmBtn.off {
-    background-color: transparent;
-    color: #ffffff;
+.bgm-list {
+    display: inline-flex;
+    gap: 15px;
+
+    /* ボタンの行（margin: 20px 15px）と同じだけ空ける */
+    margin: 20px 0;
+
+    vertical-align: middle;
+    border-radius: 10px;
+}
+
+.bgm-opt {
+    display: inline-flex;
+
+    width: auto;
+    margin: 0;
+
+    cursor: pointer;
+}
+
+.bgm-opt input[type="radio"] {
+    display: none;
+}
+
+.bgm-name {
+    display: block;
+
+    width: 150px;
+    height: 70px;
+    line-height: 70px;
+
+    font-size: 35px;
+    font-weight: bold;
+    text-align: center;
+
     border: 3px solid rgba(255, 255, 255, 0.5);
+    border-radius: 10px;
+}
+
+/* 選んでいる方 */
+.bgm-opt input[type="radio"]:checked+.bgm-name {
+    background-color: #ffffff;
+    color: #0d223a;
+    border-color: #ffffff;
 }
 
 /* ==========================================================

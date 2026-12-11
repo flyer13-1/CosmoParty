@@ -38,9 +38,20 @@
             <button type="button" class="lang-btn" data-lang="ar" data-fwd
                 translate="no">عربي</button>
             <br>
-            <%-- BGMのオンオフ。今の状態は Set.js が読み込み時に入れる --%>
+            <%-- BGMのオンオフ。←→ で選ぶ（baseMove が radio を見つけて
+                 data-fwd の付いた囲みを「選び直す項目」として扱う）。
+                 今どちらなのかは Set.js が読み込み時に入れる --%>
             <p>BGM</p>
-            <button type="button" id="bgmBtn" data-fwd>オン</button>
+            <div class="bgm-list" data-fwd>
+                <label class="bgm-opt">
+                    <input type="radio" name="bgm" value="on" checked>
+                    <span class="bgm-name">オン</span>
+                </label>
+                <label class="bgm-opt">
+                    <input type="radio" name="bgm" value="off">
+                    <span class="bgm-name">オフ</span>
+                </label>
+            </div>
 
             <br>
             <label for="volume">音量</label>
@@ -55,7 +66,7 @@
             <%-- 操作ガイド（ほかの画面と同じ役目） --%>
             <p class="guide">
                 ↑↓ カーソル移動 / A 決定 / B 戻る<br>
-                音量は ←→ で増減
+                BGMと音量は ←→ で変える
             </p>
 
         </body>

@@ -14,7 +14,7 @@
 
    【操作の流れ】
      ↑↓ … 言語のボタン / BGM / 音量 / 戻る の間をカーソルが回る
-     ←→ … 音量を増減する（音量に当たっているときだけ。baseMove の adj）
+     ←→ … BGMのオンオフを選ぶ / 音量を増減する（baseMove の adj）
      A  … カーソルが当たっているものを押す
      B  … 戻る（タイトルへ。baseMove の data-fwd-back）
      マウスとキーボード（Tab / Enter）でも同じことができる
@@ -24,10 +24,12 @@
        押したら準備中だと案内する（黙って何も起きないと壊れて見えるため）
 
    【HTML側の前提】
-     .lang-btn[data-lang] … 言語のボタン（data-fwd）
-     #bgmBtn              … BGMのオンオフ（data-fwd）。中の文字はJSが入れる
-     #volume              … 音量のつまみ（input[type="range"]、data-fwd）
-     #backBtn             … 戻る（data-fwd / data-fwd-back）
+     .lang-btn[data-lang]  … 言語のボタン（data-fwd）
+     .bgm-list             … BGMのオンオフの囲み（data-fwd）。
+                             中に input[type="radio"][name="bgm"] が2つ。
+                             どちらを選んでいるかはJSが読み込み時に入れる
+     #volume               … 音量のつまみ（input[type="range"]、data-fwd）
+     #backBtn              … 戻る（data-fwd / data-fwd-back）
    ========================================================== */
 "use strict"; //jsのモード
 import * as GP from "./gamepadAPI.js";
@@ -41,15 +43,14 @@ import * as SD from "./sound.js";
 
 /* ---- DOM要素宣言 ---- */
 const vol = document.getElementById("volume"); // 音量のつまみ
-const bgBtn = document.getElementById("bgmBtn"); // BGMのオンオフ
+const bgLst = document.querySelector(".bgm-list"); // BGMのオンオフの囲み
 
 /* ---- 変数・定数宣言 ---- */
 const KEYV = "cpty_vol"; // 音量の sessionStorage キー（sound.js が読む方と同じ）
 const INIV = 50; // 音量の初期値（0〜100）
 
-const ONT = "オン"; // BGMのボタンに出す文字
-const OFT = "オフ";
-const OFC = "off"; // 切っているときに付ける class（見た目を変える用）
+const BON = '.bgm-list input[value="on"]'; // 「オン」のラジオ
+const BOF = '.bgm-list input[value="off"]'; // 「オフ」のラジオ
 
 /* ==========================================================
    ■ 初期化
@@ -58,7 +59,7 @@ const OFC = "off"; // 切っているときに付ける class（見た目を変�
 /* ----------------------------------------------------------
    init(): 画面を開いたときの準備
    ・前に入れた音量があれば、つまみに戻す
-   ・BGMのボタンを、今の設定に合わせて描く
+   ・BGMのラジオを、今の設定に合わせて選んでおく
    ・baseMove に、この画面での決定の処理を渡しておく
    ※ gamepadAPI の不具合を通知に出す登録（GP.onErr）は baseMove が
      import のときに済ませている。この画面は同じ出し方でよいので書かない
@@ -122,20 +123,23 @@ vol.addEventListener("input", () => {
    ========================================================== */
 
 /* ----------------------------------------------------------
-   drawB(): BGMのボタンを今の設定に合わせて描く
+   drawB(): BGMのラジオを今の設定に合わせて選ぶ
+   ・JSPの checked は「オン」に付けてあるが、前に切っていたらそれに直す
    ---------------------------------------------------------- */
 function drawB() {
-  const on = SD.bgOn();
+  const sel = SD.bgOn() ? BON : BOF;
+  const r = document.querySelector(sel);
 
-  bgBtn.textContent = on ? ONT : OFT;
-  bgBtn.classList.toggle(OFC, !on);
+  if (r) r.checked = true;
 }
 
 /* ---- イベントリスナ ---- */
-// BGMのオンオフ。Aボタンでもクリックでも、ここを通る
-bgBtn.addEventListener("click", () => {
-  SD.bgSet(!SD.bgOn());
-  drawB();
+// BGMのオンオフが選び直されたとき。←→（baseMove）でも、ラジオを
+// マウスで押したときでも、ここを通る（change は囲みまで上がってくる）
+bgLst.addEventListener("change", () => {
+  const r = document.querySelector(BON);
+
+  SD.bgSet(r !== null && r.checked);
 });
 
 /* ==========================================================
@@ -146,9 +150,9 @@ bgBtn.addEventListener("click", () => {
    fix(el): 決定（Aボタン・Enter・クリック）のときに baseMove から呼ばれる
    ・true を返すと baseMove の既定の動き（click）はしない
    ・言語のボタンは、まだ中身が無いので案内だけ出して止める
-   ・それ以外（BGM・戻る）は false を返して baseMove に任せる
-   ・音量（range）は baseMove が「←→ で選んでください」を出すので、
-     ここでは触らない
+   ・それ以外（戻る）は false を返して baseMove に任せる
+   ・BGM（radio）と音量（range）は baseMove が「←→ で選んでください」を
+     出すので、ここでは触らない
    ---------------------------------------------------------- */
 function fix(el) {
   if (!el.classList.contains("lang-btn")) return false;
