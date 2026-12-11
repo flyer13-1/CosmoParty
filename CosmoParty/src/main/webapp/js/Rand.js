@@ -47,10 +47,12 @@ JSON.parse(
 	sessionStorage.getItem("remainingGames")
 );
 
-/* 全ゲーム終了 */
+/* 全ゲーム終了
+   ・alert() は出さない。ブラウザがJSごと止めてしまうのと、
+     押すまで画面が進まないため（ほかの画面も alert は使わない決まり）
+   ・ここは本来「総合結果の画面」へ行くところ。その画面を作るまでは
+     ゲーム選択へ戻す（doc/gameConf.md の「シリーズpoint」） */
 if(remainingGames.length === 0){
-
-	alert("全ゲーム終了！");
 
 	sessionStorage.removeItem(
 		"remainingGames"
