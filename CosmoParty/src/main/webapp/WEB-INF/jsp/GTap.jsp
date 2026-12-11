@@ -16,10 +16,13 @@
     <%-- ボタンの色味は全画面共通。画面のCSSより後ろで読むこと --%>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/button.css">
     <script defer type="module" src="${pageContext.request.contextPath}/js/GTap.js"></script>
-    <%-- gamepadAPI.js / notice.js は GTap.js が import する --%>
+    <%-- gamepadAPI.js / notice.js / sound.js は GTap.js が import する --%>
 </head>
 
-<body>
+<%-- data-bgm="off" … この画面ではBGMを鳴らさない印（sound.js が見る）。
+     爆発音のために sound.js を読み込むが、そのままだとBGMまで鳴り出す。
+     ゲームの音を邪魔しないよう断っている --%>
+<body data-bgm="off">
     <%--
       ・遊び方と終了後の送信は js/GTap.js（この画面に script を直接書かない）
       ・Pごとの区画（隕石・HPバー・破壊数・連打ボタン）は GTap.js が

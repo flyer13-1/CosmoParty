@@ -52,6 +52,11 @@
 "use strict"; //jsのモード
 import * as GP from "./gamepadAPI.js";
 import * as NT from "./notice.js";
+// 隕石を壊したときの爆発音。音のファイル名は sound.js が持っているので、
+// ここでは呼び名（SE）だけ知っていればよい。
+// ※ sound.js は読み込むとBGMも鳴らし始めるので、この画面のJSPは
+//   body に data-bgm="off" を付けて断っている（ゲームの音を邪魔しないため）
+import * as SD from "./sound.js";
 
 /* ==========================================================
    ■ 要素の宣言
@@ -113,6 +118,7 @@ const SPIN = 50; // 回転の速さ（小さいほど速い）
 
 const OK = "💥 隕石破壊！"; // 壊したときの文
 const OKT = 500; // その文を出しておく時間（ミリ秒）
+const SE = "explode"; // 壊したときの効果音の呼び名（sound.js の SRC）
 
 const END_WAIT = 2500; // 終了の文を読む時間（ミリ秒）。経ったらリザルトへ
 
@@ -302,6 +308,8 @@ function roll() {
    hit(s): そのPが自分の隕石を叩く
    ・1発のダメージは難易度で決まる（lv.hit）
    ・HPが0以下になったら破壊数が1増えて、次の隕石が出る
+   ・壊したときだけ爆発音を鳴らす。叩くたびに鳴らすと、連打なので
+     音が溜まって潰れる（sound.js 側も8個までで打ち切る）
    ---------------------------------------------------------- */
 function hit(s) {
   if (!playing) return;
@@ -318,6 +326,7 @@ function hit(s) {
 
   s.score++;
   s.msg.textContent = OK;
+  SD.play(SE);
 
   make(s);
   draw(s);
