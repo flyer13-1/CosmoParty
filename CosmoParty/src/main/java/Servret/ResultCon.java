@@ -28,9 +28,10 @@ import Model.scoreBO;
  *                             ※ 誰がログインしているかはブラウザしか持っていない
  *                               ので送ってもらう。登録が無い名前は guest にする
  *            col1〜col4     … そのプレイヤー番号のアバターカラー番号（省略可）
- *                             players.color の 1〜10。0 や未送信は「色なし」で、
- *                             画面はP番号どおりの色で出す。アバター画像を
- *                             選ぶためだけに使い、DBには入れない
+ *                             players.color。登録した人は 1〜10、ゲストは 0
+ *                             （黒のアバター）。範囲の外や未送信も 0 と同じ
+ *                             扱いになる。アバター画像を選ぶためだけに使い、
+ *                             DBには入れない
  *            game           … game.id（省略可）。点を送るゲームは必ず送る
  * doGet  … 結果なしで画面だけ出す（直接開いたときの確認用）
  *
@@ -57,8 +58,12 @@ public class ResultCon extends HttpServlet {
 	/** 名前の長さの上限（players.name が VARCHAR(30) なので合わせる） */
 	private static final int NMMX = 30;
 
-	/** アバターカラー番号の範囲（players.color は init.sql で 1〜10） */
-	private static final int CLMN = 1;
+	/**
+	 * アバターカラー番号の範囲。
+	 * 登録した人は 1〜10、ゲスト（未ログイン）は 0。
+	 * 0 も通す（Result.jsp が黒のアバターを出すため）
+	 */
+	private static final int CLMN = 0;
 	private static final int CLMX = 10;
 
 	@Override
@@ -115,8 +120,9 @@ public class ResultCon extends HttpServlet {
 
 		// アバターカラー番号を受け取る（点数・名前と同じくP番号で引く形）。
 		// 登録のときに選んだ色で、img/◯◯Ava.png を選ぶのに使う。
-		// 範囲の外（ゲスト・未送信・書き換え）は null にして、画面は
-		// P番号どおりの色で出す。DBには入れないので、ここで確かめるだけでよい
+		// ゲストは 0 で送られてくる。範囲の外（未送信・書き換え）は null に
+		// して、画面側が 0（黒）に落とす。
+		// DBには入れないので、ここで確かめるだけでよい
 		Integer[] cols = new Integer[MAX + 1];
 
 		for (int p = 1; p <= MAX; p++) {

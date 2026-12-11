@@ -3,14 +3,15 @@
 
 <%!
 	/** ゲスト（未ログイン）の色。色なしは作らない決まり（doc/README.md） */
-	private static final int GCL = 1;
+	private static final int GCL = 0;
 
-	// アバターカラー番号（players.color の 1〜10）と画像の対応。添字0は使わない。
+	// アバターカラー番号（players.color）と画像の対応。
+	// 添字0はゲスト（未ログイン）の黒。登録で選べるのは 1〜10。
 	// ※ 同じ対応を SignUp.jsp（data-ava）と js/Mind.js（AVA）にも書いてある。
 	//   色を足す・画像を差し替えるときは3か所とも直すこと。
 	//   一覧と手順は doc/README.md の「アバターカラー対応表」
 	private static final String[] AVA = {
-		"",
+		"blackAva.png",
 		"redAva.png",
 		"orengeAva.png",
 		"yellowAva.png",
@@ -92,7 +93,7 @@
 					? null : names[playerNumber];
 
 			// アバターカラー番号。登録のときに選んだ色で画像を出す。
-			// ゲスト（未ログイン）や送られていないときは GCL（1＝赤）。
+			// ゲスト（未ログイン）や送られていないときは GCL（0＝黒）。
 			// 色なしは作らない決まりなので、必ず絵が出る（doc/README.md）
 			Integer cl = (cols == null || playerNumber >= cols.length)
 					? null : cols[playerNumber];
@@ -106,7 +107,8 @@
 
                 <!-- 登録のときに選んだ色のアバター。
                      番号と画像の対応はこのファイルの上の AVA。
-                     番号は ResultCon が 1〜10 か確かめてから渡している -->
+                     番号は ResultCon が 0〜10 か確かめてから渡している
+                     （0 はゲスト＝黒） -->
                 <img class="avatar avatar-img"
                     src="<%= ctx %>/img/<%= AVA[col] %>"
                     alt="<%= playerNumber %>Pのアバター">

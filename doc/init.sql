@@ -80,11 +80,12 @@ ENGINE=InnoDB
 --    guestはログイン認証を通さずに遊ぶための行なので、パスワードは使わない。
 --    password列が NOT NULL なので値を入れているだけのダミー。
 --    (CHECK制約は name='guest' を除外してあるので、この行だけは形式を問われず通る)
---    color は 1（赤）。0（色なし）は使わない。アバターの絵を必ず出せるように、
---    ゲストにも色を1つ持たせる決まりにしてある
+--    color は 0（黒・blackAva.png）。ゲスト専用の番号で、登録画面の
+--    選択肢（1〜10）には出さない。アバターの絵を必ず出せるように、
+--    ゲストにも色を1つ持たせる決まりにしてある（doc/README.md）
 --    ※ すでに作ってあるDBを直すときは
---      UPDATE players SET color = 1 WHERE name = 'guest';
-INSERT INTO players (name, password, color) VALUES ('guest', '', 1);
+--      UPDATE players SET color = 0 WHERE name = 'guest';
+INSERT INTO players (name, password, color) VALUES ('guest', '', 0);
 
 -- 2. 設定 (guest にも設定を持たせる場合だけ。lang='ja', vol=50 の既定値が入る)
 INSERT INTO settings (name) VALUES ('guest');
@@ -94,7 +95,8 @@ INSERT INTO level (name) VALUES ('easy'), ('normal'), ('hard');
 
 -- 4. ゲーム名 (gameConf.md の8本。作らないものは消す)
 --    画面が出来たゲームだけ入れている。name は各ゲームのサーブレットが
---    持っている文字列と同じにすること (GTapCon / GChikinCon)
+--    持っている文字列と同じにすること (GTapCon / GChikinCon / GLuckCon)
 INSERT INTO game (name) VALUES
   ('連打'),
-  ('チキンレース');
+  ('チキンレース'),
+  ('二者択一');

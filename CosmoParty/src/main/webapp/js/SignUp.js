@@ -51,8 +51,9 @@ const PWC = "NESWABXY"; // パスワードに使える8文字種（↑→↓←=
 const PWR = new RegExp(`^[${PWC}]{${MIN},${MXL}}$`); // CHECK制約と同じ条件
 const PWO = new RegExp(`^[${PWC}]+$`); // 文字種だけを見るとき用
 const PWX = new RegExp(`[^${PWC}]`, "g"); // パスワードに使えない字（キーボード用）
-const CMN = 1; // カラー番号の最小（init.sql の color は 1〜10 を想定）
-const CMX = 10; // カラー番号の最大
+// 登録で選べるカラー番号の範囲。0 はゲスト専用（黒）なのでここには入れない
+const CMN = 1;
+const CMX = 10;
 const NG = "ng"; // 引っかかった欄に付ける class（赤枠）
 
 // [ボタン番号, 入れる文字]。↑→↓← は方角の頭文字（DBjob.md）
