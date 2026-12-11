@@ -53,8 +53,9 @@ public class StartGameCon extends HttpServlet {
         // ゲームごとの遷移先
         // ※ 実在するサーブレット（@WebServlet の値）に合わせてある。
         //   画面があるのは /GMindCon（Mind.jsp）・/GTapCon（GTap.jsp）・
-        //   /GChikinCon（GChikin.jsp）・/GLuckCon（GLuck.jsp）の4本で、
-        //   残り2本はまだ「Served at: …」を返すひな形。
+        //   /GChikinCon（GChikin.jsp）・/GLuckCon（GLuck.jsp）・
+        //   /GFastCon（GFast.jsp）の5本で、
+        //   残り1本（/GEscapeCon）はまだ「Served at: …」を返すひな形。
         //   /RandCon はモード選択の「ランダム」用なので、ここには出てこない。
         String destination;
 
