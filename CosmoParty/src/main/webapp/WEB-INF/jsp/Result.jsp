@@ -42,6 +42,8 @@
 	//   rankings … 1位から順のプレイヤー番号。無い（直接開いた）ことがある
 	//   scores   … P番号で引く点数。点を持たないゲームでは入らない
 	//   names    … P番号で引く名前。送られていない人は null（番号だけ出す）
+	//   disps    … P番号で引く「点数の代わりに出す文字」。無ければ点数をそのまま出す
+	//              （早打ち勝負は点が「持ち点−合計時間」なので "1.919 秒" が来る）
 	//   cols     … P番号で引くアバターカラー番号（1〜10）。登録のときに選んだ色。
 	//              ゲストや未送信は null（下の colors で番号どおりの色を出す）
 	//   nextUrl  … 「次へ」の行き先（遊び方で変わる）
@@ -49,6 +51,7 @@
 	List<Integer> rankings = (List<Integer>) request.getAttribute("rankings");
 	Integer[] scores = (Integer[]) request.getAttribute("scores");
 	String[] names = (String[]) request.getAttribute("names");
+	String[] disps = (String[]) request.getAttribute("disps");
 	Integer[] cols = (Integer[]) request.getAttribute("cols");
 
 	// 画像のURLを組み立てるのに使う
@@ -92,6 +95,10 @@
 			String nm = (names == null || playerNumber >= names.length)
 					? null : names[playerNumber];
 
+			// 点数の代わりに出す文字。送られていなければ点数をそのまま出す
+			String dp = (disps == null || playerNumber >= disps.length)
+					? null : disps[playerNumber];
+
 			// アバターカラー番号。登録のときに選んだ色で画像を出す。
 			// ゲスト（未ログイン）や送られていないときは GCL（0＝黒）。
 			// 色なしは作らない決まりなので、必ず絵が出る（doc/README.md）
@@ -121,11 +128,14 @@
                 </div>
 
 <%
-			if (sc != null) {
+			if (dp != null || sc != null) {
 %>
-                <!-- 点数（ゲームごとの数え方。連打なら破壊数） -->
+                <!-- 点数（ゲームごとの数え方。連打なら破壊数）。
+                     点の数字が人に分かりにくいゲームは、代わりに出す文字
+                     （早打ち勝負なら "1.919 秒"）を送ってくるのでそちらを出す。
+                     画面から送られてきた文字なので必ず esc() を通す -->
                 <div class="score-num">
-                    <%= sc %>
+                    <%= (dp != null) ? esc(dp) : String.valueOf(sc) %>
                 </div>
 <%
 			}

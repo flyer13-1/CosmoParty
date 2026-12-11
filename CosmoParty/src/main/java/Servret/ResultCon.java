@@ -24,6 +24,11 @@ import Model.scoreBO;
  *            score1〜score4 … そのプレイヤー番号の点数（省略可）
  *                             ※ 順位の順ではなく「P番号ごと」。連打の破壊数など。
  *                               点を持たないゲーム（心理戦）は送らなくてよい
+ *            disp1〜disp4   … 点数の代わりに画面に出す文字（省略可）
+ *                             ※ 点がそのままでは意味の分からないゲーム用。
+ *                               早打ち勝負は「持ち点−合計時間」を点にしているので、
+ *                               画面には "1.919 秒" のように送って出す。
+ *                               DBに入れるのはあくまで score の方
  *            name1〜name4   … そのプレイヤー番号の名前（省略可）
  *                             ※ 誰がログインしているかはブラウザしか持っていない
  *                               ので送ってもらう。登録が無い名前は guest にする
@@ -57,6 +62,9 @@ public class ResultCon extends HttpServlet {
 
 	/** 名前の長さの上限（players.name が VARCHAR(30) なので合わせる） */
 	private static final int NMMX = 30;
+
+	/** 点数の代わりに出す文字の長さの上限（"1.919 秒" が入れば足りる） */
+	private static final int DPMX = 20;
 
 	/**
 	 * アバターカラー番号の範囲。
@@ -117,6 +125,17 @@ public class ResultCon extends HttpServlet {
 		// 画面にも「1P：名前」の形で出す。
 		// ここに入るのはブラウザから来た文字なので、JSP 側で esc() を通すこと
 		request.setAttribute("names", names);
+
+		// 点数の代わりに出す文字（送られていなければ点数をそのまま出す）。
+		// 名前と同じくブラウザから来た文字なので、JSP 側で esc() を通すこと。
+		// DBには入れない（残すのは score の方）
+		String[] disps = new String[MAX + 1];
+
+		for (int p = 1; p <= MAX; p++) {
+			disps[p] = text(request.getParameter("disp" + p), DPMX);
+		}
+
+		request.setAttribute("disps", disps);
 
 		// アバターカラー番号を受け取る（点数・名前と同じくP番号で引く形）。
 		// 登録のときに選んだ色で、img/◯◯Ava.png を選ぶのに使う。
@@ -217,6 +236,15 @@ public class ResultCon extends HttpServlet {
 	 * ※ ここでは HTML の記号を落としていない。出すときに JSP の esc() を通すこと。
 	 */
 	private String name(String s) {
+		return text(s, NMMX);
+	}
+
+	/**
+	 * 画面から来た文字を整える。空なら null、長すぎれば mx 文字で切る。
+	 *
+	 * ※ ここでは HTML の記号を落としていない。出すときに JSP の esc() を通すこと。
+	 */
+	private String text(String s, int mx) {
 		if (s == null) {
 			return null;
 		}
@@ -227,7 +255,7 @@ public class ResultCon extends HttpServlet {
 			return null;
 		}
 
-		return (t.length() > NMMX) ? t.substring(0, NMMX) : t;
+		return (t.length() > mx) ? t.substring(0, mx) : t;
 	}
 
 	/**
