@@ -25,7 +25,11 @@ pageEncoding="UTF-8" %>
        Mind.js が爆発音のために sound.js を読み込むが、そのままだと
        BGMまで鳴り出してゲームの音を邪魔するので断っている --%>
   <body data-bgm="off">
-    <div id="game">
+    <%-- data-game … このゲームの game.id（GMindCon が入れる）。
+    このゲームは点が無いのでDBには残らないが、ランダムモードの通しで
+    「どのゲームが出たか」をサーバが知るために終了時にリザルトへ送る
+    （doc/randMode.md） --%>
+    <div id="game" data-game="${gameId}">
       <%-- 燃料タンク。 ・#meter … タンクの絵（img/gasTank.png）。大きさと位置は
       Mind.css ・#glass … 絵のガラス窓の部分だけを切り抜いた枠。
       中身がはみ出さないように、ここで切っている ・#fuel …

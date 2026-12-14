@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
+import Model.RandJb;
 import Model.scoreBO;
 
 /**
@@ -42,13 +43,19 @@ import Model.scoreBO;
  *
  * 点（score）が1つでも来ていれば、score テーブルに1人1行で残す（keep）。
  * 難易度は送られてきた値ではなく、セッションの level.id を使う。
+ * 残すのは1ゲームにつき1回だけ（ゲームの画面が立てた Ses.SVOK を使い切る）。
+ * この画面で F5 を押すと同じ結果がもう一度 POST されるため。
  *
  * 「次へ」の行き先は、遊び方（session の mode）で決めてJSPに渡す。
  *   選択モード   → /SelectGame（別のゲームを選び直す）
- *   ランダムモード → /RandCon  （抽選画面に戻る）
+ *   ランダムモード → /RandCon  （抽選画面に戻る。通しの途中）
+ *                 → /AllResultCon（Ses.RMAX ゲーム終わったら総合結果へ）
  *   どちらでもない → /ModeCon  （直接開かれた・セッション切れ）
- * ※ ランダムの「5ゲーム終わったら総合結果へ」は、残りゲーム数をサーバが
- *   持つようにしてから足す（今はブラウザ側が持っているので判断できない）
+ *
+ * ランダムモードのときは、この画面に来た時点で1ゲーム終わったことになるので、
+ * ゲームIDと順位をセッションに溜める（series）。溜めた数が「何ゲーム終わったか」で、
+ * 総合のポイントは AllResultCon が着順から計算する。
+ * 詳しくは doc/randMode.md
  *
  * ※ Result.jsp は色を colors[プレイヤー番号 - 1] で引くので、1〜4 以外が
  *   混ざると画面が例外で落ちる。ここで範囲を確かめてから渡す。
@@ -158,6 +165,10 @@ public class ResultCon extends HttpServlet {
 			keep(request, names, scores);
 		}
 
+		// ランダムモードなら、この結果を通しの記録に足す（next より先に呼ぶこと。
+		// 「あと何ゲームか」で next の行き先が変わるため）
+		series(request, rankings, names, cols);
+
 		next(request);
 		forward(request, response);
 	}
@@ -171,9 +182,20 @@ public class ResultCon extends HttpServlet {
 	 *   ブラウザから送られてくる値ではないので書き換えられない
 	 * ・保存できなくても何も投げない。リザルト画面はそのまま出す
 	 *   （遊んだ結果が見られないほうが困るため。失敗はログに出す）
+	 * ・この画面で F5 を押すと同じ結果がもう一度 POST されるので、
+	 *   そのまま入れると記録が2件並ぶ。ゲームの画面が立てた「保存してよい」の
+	 *   印（Ses.SVOK）を1回で使い切ることで、2件目を止める
 	 */
 	private void keep(HttpServletRequest request, String[] names, Integer[] scores) {
 		try {
+			// 保存してよいのは1回だけ。印が無ければ画面の読み直し（F5）
+			if (request.getSession().getAttribute(Ses.SVOK) == null) {
+				System.out.println("スコア未保存: 画面の読み直し（保存は1回だけ）");
+				return;
+			}
+
+			request.getSession().removeAttribute(Ses.SVOK);
+
 			Integer gameId = num(request.getParameter("game"), 1, Integer.MAX_VALUE);
 			Object lvId = request.getSession().getAttribute(Ses.LVID);
 
@@ -196,6 +218,59 @@ public class ResultCon extends HttpServlet {
 	}
 
 	/**
+	 * ランダムモードの通しに、このゲームの結果を1つ足す。
+	 *
+	 * ・選択モードや、モードを通っていないときは何もしない
+	 * ・足すのは「ゲームID」と「順位」だけ。点は着順から決まるので持たない
+	 * ・名前と色は総合結果に出すために上書きで持つ（通しの間ずっと同じ人たち）
+	 *
+	 * 二重に数えないための決まり（リザルトで F5 を押すと同じ結果がもう一度
+	 * POST されるため）
+	 *   ・もう RMAX ゲームぶん溜まっていたら足さない
+	 *   ・同じゲームIDが既に入っていたら足さない（通しでは同じゲームは出ないので、
+	 *     同じIDで来たら読み直しと見てよい）
+	 */
+	private void series(HttpServletRequest request, List<Integer> rankings,
+			String[] names, Integer[] cols) {
+
+		HttpSession session = request.getSession();
+
+		if (!Ses.RANDOM.equals(session.getAttribute(Ses.MODE))) {
+			return;
+		}
+
+		@SuppressWarnings("unchecked")
+		ArrayList<RandJb> done = (ArrayList<RandJb>) session.getAttribute(Ses.RSRS);
+
+		if (done == null) {
+			done = new ArrayList<RandJb>();
+			session.setAttribute(Ses.RSRS, done);
+		}
+
+		if (done.size() >= Ses.RMAX) {
+			return;
+		}
+
+		// どのゲームだったか。ゲームの画面が送ってきた game.id を使う。
+		// 送られていない（ひな形のゲームなど）ときは 0 にして、順位だけ残す
+		Integer gameId = num(request.getParameter("game"), 1, Integer.MAX_VALUE);
+		int id = (gameId == null) ? 0 : gameId.intValue();
+
+		if (id != 0) {
+			for (RandJb r : done) {
+				if (r.getGame() == id) {
+					return; // 同じゲームの結果が2回来た（画面の読み直し）
+				}
+			}
+		}
+
+		done.add(new RandJb(id, rankings));
+
+		session.setAttribute(Ses.RNMS, names);
+		session.setAttribute(Ses.RCLS, cols);
+	}
+
+	/**
 	 * 「次へ」の行き先を組み立ててリクエストに入れる。
 	 */
 	private void next(HttpServletRequest request) {
@@ -206,12 +281,22 @@ public class ResultCon extends HttpServlet {
 		if (Ses.CHOICE.equals(mode)) {
 			to = "/SelectGame";
 		} else if (Ses.RANDOM.equals(mode)) {
-			to = "/RandCon";
+			// 通しが終わっていれば総合結果、まだなら次の抽選へ
+			to = (count(session) >= Ses.RMAX) ? "/AllResultCon" : "/RandCon";
 		} else {
 			to = "/ModeCon";
 		}
 
 		request.setAttribute("nextUrl", request.getContextPath() + to);
+	}
+
+	/**
+	 * ランダムモードで終わったゲーム数（セッションに溜まっている数）。
+	 */
+	private int count(HttpSession session) {
+		Object o = session.getAttribute(Ses.RSRS);
+
+		return (o instanceof List) ? ((List<?>) o).size() : 0;
 	}
 
 	/**

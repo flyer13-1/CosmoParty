@@ -1,181 +1,342 @@
-const allGames = [
+/* ==========================================================
+   Rand.js  ランダムモードの抽選画面
+   ・元は「残りゲームをブラウザが覚えて、抽選して飛ぶ」作りだったが、
+     通しの進行（何ゲーム目か・どのゲームが出たか・点）はサーバの
+     セッションが持つことにしたので、この画面は
+       1. サーバが渡したカードの中から引く
+       2. 見せる
+       3. そのゲームの画面へ行く
+     の3つだけをする（doc/randMode.md）
 
-	
-	//urlにゲームの.javaのファイル名を記入
-	{
-		name:"連打",
-		url:"RapidTap"
-	},
+   【見せ方（ドラムロール）】
+     ・カードを1枚ずつ隣へ送っていき、だんだん遅くなって当たりで止まる。
+       ばらばらの位置を光らせるのはやめた（どこを回っているのか分からず、
+       止まった感じも出ないため）
+     ・当たりは回し始める前に決めて、そこで止まるように枚数を逆算している。
+       回っている見た目と結果が別だと、止まった場所と違うゲームへ飛んでしまう
+     ・もう出たゲーム（暗いカード）の上も通る。残り1本のときでも「送っている」
+       ように見せるため
+     ・音（ドラムロール）が鳴り終わるのと同時に止める。そのために
+       「何枚送るか」ではなく「何秒回すか（DUR）」から枚数を決めている
 
-	{
-		name:"心理戦",
-		url:"MindBattle"
-	},
+   【サーバが決めていること（この画面は決めない）】
+     ・抽選に出すゲーム（RandCon の GMS）。画面が無いゲームは入っていない
+     ・もう出たゲームかどうか（カードに data-done が付いている）
+     ・何ゲーム目か（data-no）と通しの長さ（data-max）
+     ・難易度（data-lv）
 
-	{
-		name:"障害物避け",
-		url:"Obstacle"
-	},
+   【引けるカードが無いとき】
+     本来起きない（RandCon が「通しが終わっていれば総合結果へ送る」ので、
+     この画面に来る時点で必ず1枚は残っている）。
+     それでも無いときは、何もせず文だけ出して止める。
+     画面が勝手に飛ぶより、止まっている方が原因が分かるため
 
-	{
-		name:"チキンレース",
-		url:"ChickenRace"
-	},
+   【止まったあと】
+     ゲーム選択と同じ説明ポップアップを出す（見た目は css/popup.css）。
+     「ゲームスタート！」を押したらそのゲームへ行く。
+     ・勝手に始めないのは、説明を読んで構えてから始めたいため
+     ・ゲーム選択の方にある「戻る」と難易度のボタンは置いていない。
+       抽選は引き直せないし、難易度はモード選択で通しぶん決まっているため
+     ・説明文はJSPがカードの data-desc に入れている
 
-	{
-		name:"早打ち勝負",
-		url:"QuickDraw"
-	},
+   【音】
+     回し始めにドラムロールを1回鳴らし、その音が終わるのに合わせて止める。
+     ・音の長さは DUR（ミリ秒）に書いてある。mp3 を差し替えたらここも直す
+       （sound.js は「鳴らす」だけで長さは知らないため）
+     ・鳴らせなかった（ブラウザが自動再生を断った）ときも、回る長さは
+       変わらない。setTimeout で数えていて、音は見ていない
+     決定音は baseMove.js が鳴らす。BGMはJSPの data-bgm="off" で断っている
 
-	{
-		name:"二者択一",
-		url:"ChoiceGame"
-	}
-];
+   【HTML側の前提】
+     #lottery[data-no][data-max][data-lv]
+                      … 画面全体の枠。何ゲーム目か・通しの長さ・難易度
+     .gameCard[data-url][data-name][data-desc][data-done]
+                      … 抽選のカード。data-done が付いていれば、もう出たゲーム
+     #lotteryTitle    … 「ゲーム抽選中...」の見出し
+     #remainCount     … 「3ゲーム目 / 全5ゲーム　難易度：normal」の行
+     #resultArea      … 引いた結果を出す枠
+     #popupOverlay    … 説明ポップアップ。.active を付けたときだけ出る
+     #popupTitle      … ポップアップのゲーム名
+     #gameDescription … ポップアップの説明
+     #gameStart       … 「ゲームスタート！」（data-fwd）
+   ========================================================== */
+"use strict"; //jsのモード
+import * as GP from "./gamepadAPI.js";
+import * as BM from "./baseMove.js";
+import * as NT from "./notice.js";
+import * as SD from "./sound.js";
 
-/* 初回のみ作成 */
-if(!sessionStorage.getItem("remainingGames")){
+/* ==========================================================
+   ■ 要素の宣言
+   ========================================================== */
 
-	sessionStorage.setItem(
-		"remainingGames",
-		JSON.stringify(allGames)
-	);
+/* ---- DOM要素宣言 ---- */
+const box = document.getElementById("lottery"); // 画面全体（属性の受け取り用）
+const title = document.getElementById("lotteryTitle"); // 見出し
+const info = document.getElementById("remainCount"); // 何ゲーム目かの行
+const area = document.getElementById("resultArea"); // 結果を出す枠
+
+const ovl = document.getElementById("popupOverlay"); // ポップアップの背景
+const pTtl = document.getElementById("popupTitle"); // ポップアップのゲーム名
+const pDsc = document.getElementById("gameDescription"); // ポップアップの説明
+const pBtn = document.getElementById("gameStart"); // ゲームスタート！
+
+// 抽選のカード（5枚）。サーバが出した順のまま
+const cards = Array.from(document.querySelectorAll(".gameCard"));
+
+/* ---- 変数・定数宣言 ---- */
+// ドラムロールの速さ。1枚ずつ隣へ送っていき、止まる間際ほど間隔を広げる
+const FAST = 90; // 回り始めの間隔（ミリ秒）
+const SLOW = 450; // 止まる直前の間隔（ミリ秒）
+
+// 鳴らす音（sound.js の呼び名）と、その長さ（ミリ秒）。
+// 回る長さを音に合わせるので、mp3 を差し替えたら DUR も測り直すこと
+// （sound/se/drumroll.mp3 は約7秒。少しだけ短くして、音が切れる前に止める）
+const SND = "drumroll";
+const DUR = 6800;
+
+// 止まってからポップアップを出すまで（ミリ秒）。
+// 当たったカードが光ったのを見てから出す間
+const OPEN = 700;
+
+const ON = "active"; // 光っているカードに付けるクラス（Rand.css）
+const ACT = "active"; // ポップアップを出すときに付けるクラス（popup.css）
+
+// 何ゲーム目か／通しの長さ／難易度。サーバが入れた値
+const NO = Number(box.dataset.no) || 1;
+const MAX = Number(box.dataset.max) || 1;
+const LV = box.dataset.lv || "";
+
+// 引けるカード（まだ出ていないもの）。
+// 5ゲーム目は1枚しか残らないが、演出としてそのまま回す
+const left = cards.filter((c) => c.dataset.done === undefined);
+
+let at = 0; // 今光っているカード（cards の添字）
+let step = 0; // 何枚送ったか
+let last = 0; // 何枚送ったら止まるか
+let goal = 0; // 止まるカード（cards の添字）＝当たり
+let rate = 1; // 間隔に掛ける倍率（全部足して DUR になるようにする）
+
+let url = ""; // 当たったゲームの行き先（ポップアップのボタンで使う）
+let open = false; // ポップアップが出ているか（出てから操作を拾い始める）
+
+/* ==========================================================
+   ■ 初期化
+   ========================================================== */
+
+/* ----------------------------------------------------------
+   init(): 画面を開いたときの準備
+   1. 「3ゲーム目 / 全5ゲーム　難易度：normal」の行を出す
+   2. 引けるカードが無ければ、回さずに止める（本来起きない）
+   3. 先に当たりを決めて、送る枚数と間隔を決める（plan）
+   4. 音を鳴らして、ドラムロールを始める
+   ---------------------------------------------------------- */
+function init() {
+  info.textContent = `${NO}ゲーム目 / 全${MAX}ゲーム` + (LV === "" ? "" : `　難易度：${LV}`); // 1.
+
+  if (left.length === 0) {
+    // 2.
+    title.textContent = "引けるゲームがありません";
+    window.console.log("抽選: data-done が付いていないカードが1枚もありません");
+    return;
+  }
+
+  // 3. 当たりは「まだ出ていないカード」から引く。
+  //    止まる場所を先に決めておくので、回っている見た目と結果がズレない
+  goal = cards.indexOf(left[Math.floor(Math.random() * left.length)]);
+
+  plan();
+
+  // 4. 音と回り始めを揃える（音は鳴らなくても回る）
+  SD.play(SND);
+  roll();
 }
 
-let remainingGames =
-JSON.parse(
-	sessionStorage.getItem("remainingGames")
-);
+/* ----------------------------------------------------------
+   plan(): 何枚送るか（last）と、間隔の倍率（rate）を決める
+   ・「DUR ミリ秒で、当たりのカードに止まる」ようにしたいので、
+     枚数の方を後から合わせる
+       ① 1枚あたりの平均の間隔から、おおよその枚数を出す
+       ② 当たりの位置で止まるよう、足りないぶんだけ枚数を足す
+       ③ 間隔を全部足すとちょうど DUR になるように、倍率を掛ける
+   ・③があるので、①②で枚数が多少ずれても回る長さは DUR のまま
+   ---------------------------------------------------------- */
+function plan() {
+  // ① wait() の重み（3乗）の平均は 1/4 なので、平均の間隔はこうなる
+  const avg = FAST + (SLOW - FAST) / 4;
 
-/* 全ゲーム終了
-   ・alert() は出さない。ブラウザがJSごと止めてしまうのと、
-     押すまで画面が進まないため（ほかの画面も alert は使わない決まり）
-   ・ここは本来「総合結果の画面」へ行くところ。その画面を作るまでは
-     ゲーム選択へ戻す（doc/gameConf.md の「シリーズpoint」） */
-if(remainingGames.length === 0){
+  last = Math.round(DUR / avg);
 
-	sessionStorage.removeItem(
-		"remainingGames"
-	);
+  // ② 当たりまでの距離（今光っているカードから何枚先か）に合わせる
+  const gap = (goal - at + cards.length) % cards.length;
 
-	location.href = "SelectGame";
+  last += (gap - (last % cards.length) + cards.length) % cards.length;
+
+  if (last < cards.length) last += cards.length; // 最低1周は回す
+
+  // ③ roll() が使うのは base(1)〜base(last) なので、その合計で割る
+  let sum = 0;
+
+  for (let s = 1; s <= last; s++) sum += base(s);
+
+  rate = sum === 0 ? 1 : DUR / sum;
 }
 
-/* 残りゲーム数表示 */
-document.getElementById(
-	"remainCount"
-).textContent =
-"残りゲーム数 : "
-+ remainingGames.length;
+/* ==========================================================
+   ■ 抽選機能（ドラムロール）
+   ========================================================== */
 
-const cards =
-document.querySelectorAll(".gameCard");
+/* ----------------------------------------------------------
+   roll(): カードを1枚ずつ隣へ送っていく
+   ・光るのは1枚だけ。端まで行ったら先頭へ戻る
+   ・もう出たゲーム（暗いカード）の上も通る。通らずに飛ばすと、
+     残り1本のときに「同じカードが光り続けるだけ」になってしまう
+   ・間隔は wait() がだんだん広げる（止まる間際でゆっくりになる）
+   ・last 枚送った時点の位置が当たり（plan で逆算してある）
+   ---------------------------------------------------------- */
+function roll() {
+  glow(cards[at]);
 
-let count = 0;
+  if (step >= last) {
+    hit(cards[at]);
+    return;
+  }
 
-const interval = setInterval(() => {
+  step++;
+  at = (at + 1) % cards.length;
 
-	cards.forEach(card => {
-		card.classList.remove("active");
-	});
-
-	const randomIndex =
-	Math.floor(
-		Math.random()
-		* remainingGames.length
-	);
-
-	const randomGame =
-	remainingGames[randomIndex];
-
-	const displayIndex =
-	allGames.findIndex(
-		game =>
-		game.name === randomGame.name
-	);
-
-	document
-	.getElementById(
-		"game" + displayIndex
-	)
-	.classList.add("active");
-
-	count++;
-
-	if(count >= 30){
-
-		clearInterval(interval);
-
-		finishLottery();
-	}
-
-},150);
-
-function finishLottery(){
-
-	cards.forEach(card => {
-		card.classList.remove("active");
-	});
-
-	const winnerIndex =
-	Math.floor(
-		Math.random()
-		* remainingGames.length
-	);
-
-	const winner =
-	remainingGames[winnerIndex];
-
-	const displayIndex =
-	allGames.findIndex(
-		game =>
-		game.name === winner.name
-	);
-
-	document
-	.getElementById(
-		"game" + displayIndex
-	)
-	.classList.add("active");
-
-	document
-	.getElementById(
-		"lotteryTitle"
-	)
-	.textContent =
-	"抽選終了！";
-
-	document
-	.getElementById(
-		"resultArea"
-	)
-	.innerHTML =
-
-	'<div class="resultTitle">' +
-	'選ばれたゲーム' +
-	'</div>' +
-
-	'<div class="resultGame">' +
-	winner.name +
-	'</div>';
-
-	/* 選ばれたゲーム削除 */
-	remainingGames.splice(
-		winnerIndex,
-		1
-	);
-
-	sessionStorage.setItem(
-		"remainingGames",
-		JSON.stringify(
-			remainingGames
-		)
-	);
-
-	setTimeout(() => {
-
-		location.href =
-		winner.url;
-
-	},5000);
+  window.setTimeout(roll, wait());
 }
+
+/* ----------------------------------------------------------
+   wait(): 次の1枚へ送るまでの間隔（ミリ秒）
+   ・形は base() が決め、全体の長さ（DUR）に合わせるのが rate
+   ---------------------------------------------------------- */
+function wait() {
+  return base(step) * rate;
+}
+
+/* ----------------------------------------------------------
+   base(s): s 枚目の間隔のもと（倍率を掛ける前。ミリ秒）
+   ・残りが少なくなるほど広げる。3乗にしているので、
+     ほとんどの間は速く回り、最後の数枚で急にゆっくりになる
+   ---------------------------------------------------------- */
+function base(s) {
+  const r = last === 0 ? 1 : s / last; // 0〜1（1に近いほど終わり）
+
+  return FAST + (SLOW - FAST) * r * r * r;
+}
+
+/* ----------------------------------------------------------
+   hit(win): 当たりを見せて、そのゲームへ行く
+   ・行き先はカードが持っている（サーバが入れた実在のURL）
+   ・名前を出すときは textContent を使う。innerHTML で組むと、
+     名前に記号が入ったときに画面を崩される
+   ---------------------------------------------------------- */
+function hit(win) {
+  title.textContent = "抽選終了！";
+
+  const t = document.createElement("div");
+  t.className = "resultTitle";
+  t.textContent = "選ばれたゲーム";
+
+  const n = document.createElement("div");
+  n.className = "resultGame";
+  n.textContent = win.dataset.name || "";
+
+  area.replaceChildren(t, n);
+
+  // 行き先は同じ階層なので相対で足りる（/CosmoParty/RandCon から
+  // /CosmoParty/GTapCon へ行く）。先頭の / は外しておく
+  url = (win.dataset.url || "").replace(/^\//, "");
+
+  if (url === "") {
+    // 本来起きない（行き先はサーブレットが入れている）。
+    // 黙って止まると固まったようにしか見えないので、画面にも出す
+    window.console.log("抽選: カードに行き先が入っていません");
+    NT.notice("抽選に失敗しました。モード選択からやり直してください。");
+    return;
+  }
+
+  window.setTimeout(() => show(win), OPEN);
+}
+
+/* ==========================================================
+   ■ 説明ポップアップ機能
+   ========================================================== */
+
+/* ----------------------------------------------------------
+   show(win): 当たったゲームの説明ポップアップを出す
+   1. ゲーム名と説明を入れる（textContent。innerHTML では入れない）
+   2. 出す
+   3. 「ゲームスタート！」にカーソルを置いて、操作を拾い始める
+      （出す前に拾い始めると、押せる物が無いので何も起きない）
+   ---------------------------------------------------------- */
+function show(win) {
+  pTtl.textContent = win.dataset.name || ""; // 1.
+  pDsc.textContent = win.dataset.desc || "";
+
+  ovl.classList.add(ACT); // 2.
+
+  BM.set(); // 3.
+  open = true;
+
+  loop();
+}
+
+/* ----------------------------------------------------------
+   go(): そのゲームの画面へ行く（ボタンを押したとき）
+   ・2回押されても1回しか行かないようにしておく
+   ---------------------------------------------------------- */
+function go() {
+  if (!open || url === "") return;
+
+  open = false;
+  window.location.href = url;
+}
+
+/* ==========================================================
+   ■ 監視ループ機能
+   ========================================================== */
+
+/* ----------------------------------------------------------
+   loop(): ポップアップが出てから毎フレーム呼ばれる
+   1. コントローラを読む（フレームの頭で1回だけ）
+   2. 押されたボタンを baseMove に処理させる（Aでボタンが押される）
+   3. 次のフレームでもう一度 loop を呼ぶ
+   ---------------------------------------------------------- */
+function loop() {
+  if (!open) return;
+
+  GP.poll(); // 1.
+  BM.stp(); // 2.
+
+  window.requestAnimationFrame(loop); // 3.
+}
+
+/* ----------------------------------------------------------
+   glow(c): そのカードだけを光らせる（ほかは消す）
+   ---------------------------------------------------------- */
+function glow(c) {
+  cards.forEach((x) => x.classList.remove(ON));
+
+  if (c) c.classList.add(ON);
+}
+
+/* ==========================================================
+   ■ 起動（必ず最後に書く）
+   ========================================================== */
+init();
+
+// マウスでも押せるようにしておく（コントローラのAは baseMove が
+// このボタンの click を起こすので、どちらもここに来る）
+pBtn.addEventListener("click", go);
+
+// Bボタンは効かせない。
+// baseMove の既定は「data-fwd-back が無ければ1つ前のページへ戻る」で、
+// この画面でそれをやると前のリザルトやゲームに戻ってしまう。
+// 抽選は引き返せないので、受け取って止める（true を返すと baseMove は何もしない）
+BM.onBack(() => {
+  NT.notice("抽選は引き返せません。\n「ゲームスタート！」で始めてください。");
+  return true;
+});

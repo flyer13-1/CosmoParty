@@ -49,6 +49,11 @@ public class GFastCon extends HttpServlet {
 
 		request.setAttribute("gameId", (g == null) ? "" : Integer.valueOf(g.getId()));
 
+		// このゲームを遊んだ印。リザルトは、この印があるときだけ結果を保存し、
+		// 1回で使い切る。リザルトで画面を読み直す（F5）と同じ結果がもう一度
+		// POST されるが、そのときは印がもう無いので2件目は入らない
+		request.getSession().setAttribute(Ses.SVOK, Boolean.TRUE);
+
 		//早打ち勝負画面
 		String forwardPath = "WEB-INF/jsp/GFast.jsp";
 		RequestDispatcher dispatcher = request.getRequestDispatcher(forwardPath);

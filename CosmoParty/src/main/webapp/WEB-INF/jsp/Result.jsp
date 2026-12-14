@@ -7,8 +7,9 @@
 
 	// アバターカラー番号（players.color）と画像の対応。
 	// 添字0はゲスト（未ログイン）の黒。登録で選べるのは 1〜10。
-	// ※ 同じ対応を SignUp.jsp（data-ava）と js/Mind.js（AVA）にも書いてある。
-	//   色を足す・画像を差し替えるときは3か所とも直すこと。
+	// ※ 同じ対応を SignUp.jsp（data-ava）・AllResult.jsp（AVA）・
+	//   js/gamepadAPI.js（AVA）にも書いてある。
+	//   色を足す・画像を差し替えるときは4か所とも直すこと。
 	//   一覧と手順は doc/README.md の「アバターカラー対応表」
 	private static final String[] AVA = {
 		"blackAva.png",

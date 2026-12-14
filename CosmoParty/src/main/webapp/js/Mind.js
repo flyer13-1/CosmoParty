@@ -19,8 +19,14 @@ const player = document.getElementById("player");
 const hose = document.getElementById("hose");
 const log = document.getElementById("log");
 
+// このゲームの game.id（JSPが data-game で渡す）。
+// 送る先は ResultCon。点は無いのでDBには残らず、ランダムモードの通しで
+// 「どのゲームが出たか」をサーバに伝えるためだけに使う
+const GAME = document.getElementById("game").dataset.game || "";
+
 // タンクが爆発したときの効果音の呼び名（sound.js の SRC）
 const SE = "explode";
+
 // 「現在のターン」の行は画面から外した（誰の番かはアバターとログで分かる）。
 // 戻すときは Mind.jsp に <span id="turn"> を置いて、
 // ここと who() を使っている3か所で textContent を入れ直す
@@ -211,11 +217,17 @@ function sendRanking(rankings) {
     // 誰がログインしているか・何色を選んだかはブラウザ側（gamepadAPI）しか
     // 持っていないので、リザルトで「1P：名前」とアバター画像を出すために渡す。
     // 未ログインは name=guest / col=0（黒のアバター）。
-    // このゲームは点が無いので score と game は送らない（DBには残らない）
+    // このゲームは点が無いので score は送らない（DBには残らない）
     for (let p = 0; p < GP.getTar(); p++) {
         form.appendChild(hide("name" + (p + 1), GP.pl(p).name));
         form.appendChild(hide("col" + (p + 1), GP.pl(p).col));
     }
+
+    // このゲームの game.id（GMindCon が JSP の data-game に入れている）。
+    // 点が無いのでDBには残らない（ResultCon は点が来たときだけ保存する）が、
+    // ランダムモードの通しで「どのゲームが出たか」をサーバが知るために送る。
+    // これが無いと心理戦だけ二度出ることがある（doc/randMode.md）
+    if (GAME !== "") form.appendChild(hide("game", GAME));
 
     document.body.appendChild(form);
     form.submit();

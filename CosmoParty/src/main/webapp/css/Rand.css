@@ -33,16 +33,29 @@ body{
 	color:#FFD700;
 }
 
+/* サーブレットが入れた文の枠。baseMove.js が通知に流して空にするので、
+   空のときに場所を取らないようにしておく（Mode.css と同じ形） */
+.srv-msg{
+	margin:0 0 10px;
+	text-align:center;
+	font-size:15px;
+	color:#ffd166;
+	white-space:pre-line;
+}
+
+/* カードの並び。
+   ・元は3列のグリッド（カードが6枚だったころの形）。抽選の候補を
+     遊べる5本にしたので、最後の行が2枚になって左に寄っていた
+   ・flex の折り返しにして、どの枚数でも行ごとに真ん中へ寄せる */
 .gameArea{
 
-	width:920px;
+	max-width:920px;
 
 	margin:0 auto;
 
-	display:grid;
+	display:flex;
 
-	grid-template-columns:
-	repeat(3,260px);
+	flex-wrap:wrap;
 
 	justify-content:center;
 
@@ -81,6 +94,22 @@ body{
 	box-shadow:
 	0 0 15px #ff7f22,
 	0 0 30px #ff7f22;
+}
+
+/* ==========================================================
+   ■ もう出たゲーム
+   ・1回の通しで同じゲームは二度出さない。出たものには
+     サーブレットが data-done を付けていて、抽選では選ばれない
+   ・消すのではなく暗く沈めるだけにしてある。
+     「あと何が残っているか」が見えた方が通しらしいため
+   ========================================================== */
+.gameCard.done{
+
+	background:#7d8894;
+
+	color:#44505c;
+
+	box-shadow:none;
 }
 
 #resultArea{
