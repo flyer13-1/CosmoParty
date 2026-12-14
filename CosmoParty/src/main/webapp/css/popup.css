@@ -1,0 +1,260 @@
+@charset "UTF-8";
+
+/* ==========================================================
+   popup.css  ゲームの説明ポップアップ（画面をまたいで使う）
+   ・元は SelectGame.css の中にあったが、ランダムモードの抽選画面でも
+     同じポップアップを出すことになったので、こちらへ移した
+     （同じCSSを2つの画面に書き写すと、片方だけ直して食い違うため）
+   ・読む順は「画面のCSS → popup.css → button.css」。
+     button.css はボタンの色味を全画面でそろえる最後の1枚なので、必ず後ろ
+
+   【使っている画面】
+     ゲーム選択（SelectGame）… 戻る＋難易度＋ゲームスタート の5ボタン
+     抽選（Rand）            … ゲームスタート の1ボタン（.popupButtons.one）
+
+   【HTML側の前提】
+     .popupOverlay        … 背景を暗くする膜。.active が付いたときだけ出る
+     .popup               … 本体
+     .popup h2            … ゲーム名
+     .popupContent        … 説明と映像を横に並べる枠
+     .movieArea           … プレイ映像の枠。中に #movie と「準備中」の文字
+     .movieArea.noMovie   … 素材がまだ無いゲーム。文字を出して映像を隠す
+                            （付け外しは SelectGame.js）
+     .descriptionArea     … ゲーム説明
+     .popupButtons        … 下のボタンの行。1つだけのときは .one も付ける
+     .popupBtn            … ボタン共通
+   ========================================================== */
+
+/* ==========================
+   ポップアップ背景
+========================== */
+
+.popupOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 1000;
+
+    justify-content: center;
+    align-items: center;
+}
+
+/* ポップアップ表示時 */
+.popupOverlay.active {
+    display: flex;
+}
+
+/* ==========================
+   ポップアップ本体
+========================== */
+
+.popup {
+    width: 78vw;
+    height: 75vh;
+    min-height: 420px;
+    max-width: 1300px;
+
+    background: #102B43;
+    border: 3px solid white;
+    border-radius: 20px;
+
+    padding: 25px 35px;
+
+    display: flex;
+    flex-direction: column;
+    color: white;
+}
+
+/* タイトル */
+
+.popup h2 {
+    text-align: center;
+    font-size: 36px;
+    margin: 0 0 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #AAAAAA;
+}
+
+/* ==========================
+   説明・映像エリア
+========================== */
+
+.popupContent {
+    flex: 1;
+    min-height: 0;
+
+    display: flex;
+    gap: 25px;
+    padding: 15px 0 25px;
+}
+
+/* プレイ映像エリア */
+
+.movieArea {
+    width: 48%;
+
+    /* 映像は 16:9。先に形を決めておかないと、素材を入れた日に枠の大きさが
+       変わってしまう（今は中の文字の高さで決まっているため） */
+    aspect-ratio: 16 / 9;
+
+    background: #071D30;
+    border: 2px solid #667D91;
+    border-radius: 12px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    overflow: hidden; /* 映像の角を枠の丸みに合わせる */
+}
+
+/* 映像そのもの。枠いっぱいに収める（切らずに、余りは枠の色を見せる） */
+#movie {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* ---- 素材がまだ無いゲーム ----
+   .noMovie が付いている間は「プレイ映像／※後から追加」の文字だけ。
+   mp4 を置くと SelectGame.js が外して、映像に入れ替わる */
+.movieArea.noMovie #movie {
+    display: none;
+}
+
+.movieArea:not(.noMovie) p,
+.movieArea:not(.noMovie) span {
+    display: none;
+}
+
+.movieArea p {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.movieArea span {
+    font-size: 14px;
+    color: #AAAAAA;
+}
+
+/* 説明エリア */
+
+.descriptionArea {
+    flex: 1;
+    background: #183D5B;
+    border-radius: 12px;
+    padding: 25px;
+    overflow-y: auto;
+}
+
+.descriptionArea h3 {
+    font-size: 26px;
+    margin: 0 0 20px;
+    border-bottom: 2px solid #AAAAAA;
+    padding-bottom: 12px;
+}
+
+.descriptionArea p {
+    font-size: 20px;
+    line-height: 2;
+    white-space: pre-wrap;
+}
+
+/* ==========================
+   下部ボタン
+========================== */
+
+/* ゲーム選択の並び（戻る＋難易度3つ＋スタート）。
+   スタートだけ少し広くしてある */
+.popupButtons {
+    display: grid;
+    grid-template-columns:
+        1fr 1fr 1fr 1fr 1.6fr;
+    gap: 12px;
+    height: 65px;
+    flex-shrink: 0;
+}
+
+/* ボタンが1つだけのとき（抽選画面）。
+   5列のままだと、スタートが端に寄って細長くなる */
+.popupButtons.one {
+    grid-template-columns: minmax(240px, 420px);
+    justify-content: center;
+}
+
+/* ボタン共通
+
+   色（紺の半透明＋白枠、カーソルでオレンジ）は button.css が持っている。
+   ここに background / color を書くと、こちらの方が強い指定になって
+   button.css が効かなくなり、白地に白文字（＝白飛び）になるので書かない。
+   ここで決めるのは文字の大きさだけ */
+
+.popupBtn {
+    font-size: 20px;
+
+    transition: 0.2s;
+}
+
+/* 選択中のボタン（.focused は前のjsが付けていた class。
+   今のカーソルは下の :focus なので、どちらでも同じ見た目になる） */
+
+.popupBtn.focused {
+    border: 4px solid #FF7F22;
+    transform: scale(1.03);
+}
+
+/* カーソル（baseMove.js が動かすブラウザのフォーカス）。
+   塗りは button.css にまとめてあるので、ここでは大きさだけ足す。
+   :focus-visible は使わない（js からの focus() が当たらないため） */
+.popupBtn:focus {
+    transform: scale(1.03);
+}
+
+/* 難易度選択済み … 枠をオレンジで残す（button.css の .difficultyBtn.chosen）
+   ゲームスタート … ふだんの見た目のまま（button.css）
+   未選択で押せないとき … 薄くする（button.css の .startBtn:disabled）
+   戻る           … ふだんの見た目のまま
+   ※ 以前は塗りをここに書いていたが、button.css の白文字と重なって
+     読めなくなったので外した。塗りはカーソルの印だけに使う */
+
+/* ==========================
+   画面サイズ対応
+========================== */
+
+@media (max-width: 800px) {
+    .popup {
+        width: 94vw;
+        height: 85vh;
+        padding: 15px;
+    }
+
+    .popupContent {
+        flex-direction: column;
+    }
+
+    .movieArea {
+        width: 100%;
+        min-height: 120px;
+    }
+
+    .popupButtons {
+        gap: 5px;
+        grid-template-columns: repeat(5, 1fr);
+    }
+
+    .popupButtons.one {
+        grid-template-columns: 1fr;
+    }
+
+    .popupBtn {
+        font-size: 13px;
+    }
+
+    .popup h2 {
+        font-size: 26px;
+    }
+}

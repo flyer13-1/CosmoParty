@@ -8,9 +8,13 @@
    【ルール】ひとりぶんの動きは元のゲームと同じ
      ・Pごとに自分の隕石を持つ。HP・大きさ・破壊数は全部Pごとに独立で、
        ほかの人の隕石には影響しない（1人で遊べば元の動きとまったく同じ）
-     ・自分のコントローラの A / B / X / Y で自分の隕石を叩く。1発 HIT ダメージ
-     ・HPが0になったら自分の破壊数が1増えて、次の隕石が出る
-       （HPは毎回ランダム）
+     ・自分のコントローラの A / B / X / Y で自分の隕石を叩く
+     ・HPが0になったら自分の破壊数が1増えて、次の隕石が出る（HPは毎回ランダム）
+     ・隕石は大中小の3種類。固いほど大きい絵になる
+       （小=HP 1〜50 / 中=51〜100 / 大=101〜150）
+       大きさは硬さの目印で、1発のダメージはどの隕石でも同じ
+     ・難易度（easy / normal / hard）で「1発のダメージ」と「大中小の出やすさ」が
+       変わる。制限時間は3つとも同じ（下の LV に表がある）
      ・制限時間は全員共通。切れたら破壊数の多い順に順位をつけて
        リザルトへ送る。同じ破壊数ならP番号の小さい方を上にする
      ・Pごとに「連打！！」ボタンも置いてある（コントローラが無いとき用）
@@ -32,17 +36,27 @@
      通知を出すだけで、ゲームは止めない（切断で遷移はしない決まり）
 
    【HTML側の前提】
-     #players[data-img][data-game]
+     #players[data-image-path][data-game][data-lv]
                         … Pごとの区画を入れる枠
-                          data-img  は隕石の画像のURL（モジュールからは JSP の
-                                    contextPath が読めないので属性で受け取る）
-                          data-game はこのゲームの game.id（GTapCon が入れる）
+                          data-image-path は画像フォルダのURL（モジュールからは
+                                          JSP の contextPath が読めないので属性で
+                                          受け取る）。隕石の絵の名前は MET にある
+                          data-game       はこのゲームの game.id（GTapCon が入れる）
+                          data-lv         は難易度の名前（easy / normal / hard）。
+                                          ゲーム選択で決めた値がセッションに
+                                          入っているので、JSPがそれを渡す
      #time              … 残り時間（秒）。全員共通
+     #lv                … 難易度の名前（画面に出すだけ）
      #message           … 終了の文
    ========================================================== */
 "use strict"; //jsのモード
 import * as GP from "./gamepadAPI.js";
 import * as NT from "./notice.js";
+// 隕石を壊したときの爆発音。音のファイル名は sound.js が持っているので、
+// ここでは呼び名（SE）だけ知っていればよい。
+// ※ sound.js は読み込むとBGMも鳴らし始めるので、この画面のJSPは
+//   body に data-bgm="off" を付けて断っている（ゲームの音を邪魔しないため）
+import * as SD from "./sound.js";
 
 /* ==========================================================
    ■ 要素の宣言
@@ -51,15 +65,42 @@ import * as NT from "./notice.js";
 /* ---- DOM要素宣言 ---- */
 const area = document.getElementById("players"); // Pごとの区画を入れる枠
 const timeText = document.getElementById("time"); // 残り時間
+const lvText = document.getElementById("lv"); // 難易度（出すだけ）
 const message = document.getElementById("message"); // 終了の文
 
 /* ---- 変数・定数宣言 ---- */
 const RSURL = "ResultCon"; // リザルトの入口（同じ階層なので相対で足りる）
+const IMG = area.dataset.imagePath || ""; // 画像フォルダのURL（JSPが入れる）
 const GAME = area.dataset.game || ""; // このゲームの game.id（JSPが入れる）
 
-const TIME = 30; // 制限時間（秒）
-const HIT = 10; // 1発のダメージ
-const HPMX = 150; // 隕石のHPの上限（元のまま。1〜150）
+const TIME = 30; // 制限時間（秒）。難易度では変えない（破壊数の意味を揃えるため）
+
+// 隕石のHPの幅。1種類ぶんが STEP で、種類は下の MET の数だけある。
+// 小=1〜50 / 中=51〜100 / 大=101〜150 で、上限は元のゲームと同じ150。
+// 絵が3種類しかないので、種類を増やすなら絵も足すこと
+const STEP = 50;
+
+// 種類ごとの画像・名前・大きさの基準。添字は 0=小 / 1=中 / 2=大
+const MET = ["meteoriteS.png", "meteoriteM.png", "meteoriteL.png"];
+const MNM = ["小", "中", "大"];
+const MSC = [0.75, 1, 1.3];
+
+// 難易度ごとの設定。ゲーム選択（またはランダム）で選んだ難易度の名前が
+// JSPから data-lv で来るので、それで引く
+//   hit … 1発のダメージ。小さいほど連打が要る
+//   w   … 小 / 中 / 大 の出やすさ（合計で割って使うので比でよい）
+// 1個壊すのに要る平均の連打数は easy 約5.9 / normal 約8.0 / hard 約11.2 回。
+// 制限時間は3つとも同じなので、効くのは「1個の硬さ」だけ
+const LV = {
+  easy: { hit: 14, w: [1, 1, 1] }, // 小中大が 1/3 ずつ
+  normal: { hit: 10, w: [1, 1, 1] }, // 元のゲームと同じ
+  hard: { hit: 8, w: [1, 2, 2] }, // 小20% / 中40% / 大40%
+};
+
+const LVD = "normal"; // 難易度が来なかったとき（画面を直接開いた）の既定
+
+// この回の難易度。LV に無い名前が来ても既定に落とすので、画面は必ず動く
+const lv = LV[area.dataset.lv] || LV[LVD];
 
 // コントローラを見る間隔（ミリ秒）。これより短い押下は取りこぼす。
 // 画面の更新（約16.7msに1回）に合わせると速い連打が消えるので、別にしている。
@@ -77,6 +118,7 @@ const SPIN = 50; // 回転の速さ（小さいほど速い）
 
 const OK = "💥 隕石破壊！"; // 壊したときの文
 const OKT = 500; // その文を出しておく時間（ミリ秒）
+const SE = "explode"; // 壊したときの効果音の呼び名（sound.js の SRC）
 
 const END_WAIT = 2500; // 終了の文を読む時間（ミリ秒）。経ったらリザルトへ
 
@@ -98,10 +140,15 @@ let mover = null; // 隕石を大きくするタイマー
    2. Pごとの区画を人数ぶん作る（中で最初の隕石も出す）
    3. 残り時間と、隕石が近づいてくる演出を動かし始める
    4. コントローラが抜けたときに呼ばれる関数を登録する
+   5. 今の難易度を出す（textContent で入れる。属性から来た文字なので、
+      HTMLとして読ませない）
    ※ 呼び出しはファイルの一番最後（下の「起動」）
    ---------------------------------------------------------- */
 function init() {
   n = GP.getTar(); // 1.
+
+  // 知らない名前が来たときは既定で動くので、画面にも既定の名前を出す
+  lvText.textContent = LV[area.dataset.lv] ? area.dataset.lv : LVD; // 5.
 
   for (let p = 0; p < n; p++) pls.push(mkBox(p)); // 2.
 
@@ -127,12 +174,10 @@ function mkBox(p) {
   const who = div("pname");
   who.textContent = `${p + 1}P：${GP.pl(p).name}`;
 
-  // 隕石
+  // 隕石（絵と大きさは make() が HP に合わせて入れる）
   const ga = div("gameArea");
   const met = document.createElement("img");
   met.className = "meteor";
-  met.src = area.dataset.img;
-  met.alt = "隕石";
   ga.appendChild(met);
 
   // HPバー
@@ -168,7 +213,9 @@ function mkBox(p) {
   const s = {
     maxHp: 0, // 隕石のHPの最大
     hp: 0, // 隕石の今のHP
-    scale: 1, // 隕石の大きさ
+    kind: 0, // 隕石の種類（0=小 / 1=中 / 2=大）
+    base: 1, // 種類で決まる大きさの基準
+    scale: 1, // 隕石の大きさ（基準の何倍まで膨らんだか）
     score: 0, // 破壊数
     met: met,
     bar: bar,
@@ -207,7 +254,7 @@ function draw(s) {
   const pct = (s.hp / s.maxHp) * 100;
 
   s.bar.style.width = pct + "%";
-  s.htxt.textContent = `隕石HP：${s.hp} / ${s.maxHp}`;
+  s.htxt.textContent = `${MNM[s.kind]}隕石　HP：${s.hp} / ${s.maxHp}`;
   s.cnt.textContent = `破壊数：${s.score}`;
 
   if (pct > 60) s.bar.style.backgroundColor = "limegreen";
@@ -220,24 +267,54 @@ function draw(s) {
    ========================================================== */
 
 /* ----------------------------------------------------------
-   make(s): そのPに新しい隕石を出す（HPはランダム。元のまま 1〜HPMX）
+   make(s): そのPに新しい隕石を出す
+   ・まず大中小を抽選して（難易度ごとの出やすさ）、その幅の中でHPを決める
+     小=1〜50 / 中=51〜100 / 大=101〜150
+   ・固い隕石ほど大きい絵になる
+   ・出やすさが 1:1:1 のときは「HPを1〜150で一様に引く」のと同じ
+     （元のゲームと同じ出方）
    ---------------------------------------------------------- */
 function make(s) {
-  s.maxHp = Math.floor(Math.random() * HPMX) + 1;
+  s.kind = roll();
+  s.maxHp = s.kind * STEP + Math.floor(Math.random() * STEP) + 1;
   s.hp = s.maxHp;
+
+  s.base = MSC[s.kind];
   s.scale = 1;
 
-  s.met.style.transform = "scale(1)";
+  s.met.src = IMG + MET[s.kind];
+  s.met.alt = `${MNM[s.kind]}の隕石`;
+  s.met.style.transform = `scale(${s.base})`;
+}
+
+/* ----------------------------------------------------------
+   roll(): 隕石の種類を抽選する（0=小 / 1=中 / 2=大）
+   ・難易度ごとの出やすさ（lv.w）の比で選ぶ
+   ---------------------------------------------------------- */
+function roll() {
+  const all = lv.w.reduce((a, b) => a + b, 0);
+
+  let r = Math.random() * all;
+
+  for (let i = 0; i < lv.w.length; i++) {
+    r -= lv.w[i];
+    if (r < 0) return i;
+  }
+
+  return lv.w.length - 1; // 丸め誤差で漏れたとき用
 }
 
 /* ----------------------------------------------------------
    hit(s): そのPが自分の隕石を叩く
+   ・1発のダメージは難易度で決まる（lv.hit）
    ・HPが0以下になったら破壊数が1増えて、次の隕石が出る
+   ・壊したときだけ爆発音を鳴らす。叩くたびに鳴らすと、連打なので
+     音が溜まって潰れる（sound.js 側も8個までで打ち切る）
    ---------------------------------------------------------- */
 function hit(s) {
   if (!playing) return;
 
-  s.hp -= HIT;
+  s.hp -= lv.hit;
 
   if (s.hp > 0) {
     draw(s);
@@ -249,6 +326,7 @@ function hit(s) {
 
   s.score++;
   s.msg.textContent = OK;
+  SD.play(SE);
 
   make(s);
   draw(s);
@@ -268,7 +346,7 @@ function move() {
 
   pls.forEach((s) => {
     s.scale += GROW;
-    s.met.style.transform = `scale(${s.scale}) rotate(${deg}deg)`;
+    s.met.style.transform = `scale(${s.base * s.scale}) rotate(${deg}deg)`;
   });
 }
 
@@ -341,9 +419,11 @@ function rank() {
    ・name はDBに残すため。サーバは誰がログインしているかを持っていない
      （ログインの結果はブラウザ側にしかない）ので、ここで渡す。
      未ログインなら "guest" が入っている
-   ・col は players.color（1〜10）。リザルトのアバター画像を選ぶのに使う。
-     名前と同じ理由で、ブラウザ側しか持っていないので送る。
-     未ログイン（色なし）は 0 で、リザルトは番号どおりの色で出す
+   ・col は players.color（登録した人は 1〜10）。リザルトのアバター画像を
+     選ぶのに使う。名前と同じ理由で、ブラウザ側しか持っていないので送る。
+     未ログイン（ゲスト）は 0 で、リザルトは黒のアバターを出す
+   ・disp は「リザルトに出す文字」。DBに入るのは score の数字だけなので、
+     単位を付けた見せ方（例：12 個）はこちらで渡す。省いてもよい
    ・game はこのゲームの game.id。これが無いとDBには残らない
    ---------------------------------------------------------- */
 function send() {
@@ -357,6 +437,7 @@ function send() {
 
   for (let p = 0; p < n; p++) {
     frm.appendChild(hide("score" + (p + 1), pls[p].score));
+    frm.appendChild(hide("disp" + (p + 1), pls[p].score + " 個"));
     frm.appendChild(hide("name" + (p + 1), GP.pl(p).name));
     frm.appendChild(hide("col" + (p + 1), GP.pl(p).col));
   }

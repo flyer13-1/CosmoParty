@@ -31,7 +31,9 @@
 
 <title>ゲーム選択</title>
 
-<link rel="stylesheet" href="${pageContext.request.contextPath}/css/SelectGame.css?v=2">
+<link rel="stylesheet" href="${pageContext.request.contextPath}/css/SelectGame.css?v=3">
+<%-- ゲームの説明ポップアップ。抽選画面（Rand）と同じものを使う --%>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/css/popup.css">
 <%-- ボタンの色味は全画面共通。画面のCSSより後ろで読むこと --%>
 <link rel="stylesheet" href="${pageContext.request.contextPath}/css/button.css">
 <script defer type="module" src="${pageContext.request.contextPath}/js/SelectGame.js"></script>
@@ -68,25 +70,22 @@
 				<div class="gameName">心理戦</div>
 			</button>
 
+			<button type="button" class="gameBtn" data-game="ChickenRace" data-fwd>
+				<div class="gameName">チキンレース</div>
+			</button>
+
+			<button type="button" class="gameBtn" data-game="ChoiceGame" data-fwd>
+				<div class="gameName">二者択一</div>
+			</button>
+
+			<button type="button" class="gameBtn" data-game="QuickDraw" data-fwd>
+				<div class="gameName">早打ち勝負</div>
+			</button>
+
 			<!-- ここから下はまだ画面が無い（サーブレットが文字列を返すだけ）ので、
 			     押せないようにしてある。作れたら disabled と「準備中」を外す -->
 			<button type="button" class="gameBtn" data-game="Obstacle" disabled>
 				<div class="gameName">障害物避け</div>
-				<div class="soon">準備中</div>
-			</button>
-
-			<button type="button" class="gameBtn" data-game="ChickenRace" disabled>
-				<div class="gameName">チキンレース</div>
-				<div class="soon">準備中</div>
-			</button>
-
-			<button type="button" class="gameBtn" data-game="QuickDraw" disabled>
-				<div class="gameName">早打ち勝負</div>
-				<div class="soon">準備中</div>
-			</button>
-
-			<button type="button" class="gameBtn" data-game="ChoiceGame" disabled>
-				<div class="gameName">二者択一</div>
 				<div class="soon">準備中</div>
 			</button>
 
@@ -113,8 +112,20 @@
 			<!-- 説明・映像エリア -->
 			<div class="popupContent">
 
-				<!-- プレイ映像表示予定エリア -->
-				<div class="movieArea">
+				<!-- プレイ映像。
+				     ・data-video … 動画フォルダのURL（JSは contextPath を知らない）
+				     ・video は1つだけ置いて src を差し替えて使い回す。
+				       ゲームごとに6本並べると、開いていないぶんまで読み込む
+				     ・src はここに書かない。SelectGame.js が開いたゲームのぶんを入れる
+				     ・muted … 無いと自動再生がブラウザに止められる（音は付けない）
+				     ・playsinline … 無いとスマホで勝手に全画面になる
+				     ・preload="none" … 開いたゲームのぶんだけ読む
+				     ・noMovie … 素材がまだ無い印。下の p / span を出して video を
+				       隠す。読めたとき SelectGame.js が外す。
+				       ファイル名の決まりは doc/README.md -->
+				<div class="movieArea noMovie"
+				     data-video="${pageContext.request.contextPath}/video/">
+					<video id="movie" loop muted playsinline preload="none"></video>
 					<p>プレイ映像</p>
 					<span>※後から追加</span>
 				</div>

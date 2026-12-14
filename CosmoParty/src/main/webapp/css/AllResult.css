@@ -1,0 +1,271 @@
+@charset "UTF-8";
+
+/* ==========================================================
+   AllResult.css  総合結果（ランダムモードの通しが終わったあと）
+   ・色と部品の形は Result.css（リザルト）にそろえてある。
+     続きの画面なので、見た目が変わると別のアプリに見えるため
+   ・リザルトは「人を横に並べる」形だが、こちらはゲームごとの順位も
+     出すので表にしている。列は ゲーム数＋3（総合・プレイヤー・合計）
+   ========================================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    width: 100vw;
+    height: 100vh;
+    font-family: sans-serif;
+    overflow: hidden;
+}
+
+/* 画面全体。背景は下の「背景画像」でかぶせる */
+.all-screen {
+    width: 100vw;
+    height: 100vh;
+
+    background-color: #102B43;
+    color: #FFFFFF;
+
+    display: flex;
+    flex-direction: column;
+
+    padding: 18px 4%;
+}
+
+/* ==========================================================
+   ■ 見出し
+   ========================================================== */
+
+.title-area {
+    text-align: center;
+
+    padding-bottom: 10px;
+    border-bottom: 1px solid #AAAAAA;
+}
+
+.title-area h1 {
+    margin: 0;
+    font-size: 32px;
+}
+
+/* 難易度とゲーム数。見出しより小さく、控えめな色で */
+.sub {
+    margin: 6px 0 0;
+
+    color: #CFE6F7;
+    font-size: 16px;
+}
+
+/* サーブレットが入れた文の枠。baseMove.js が通知に流して空にするので、
+   空のときに場所を取らないようにしておく（Mode.css と同じ形） */
+.srv-msg {
+    margin: 0;
+
+    color: #ffd166;
+    font-size: 15px;
+    white-space: pre-line;
+}
+
+/* ==========================================================
+   ■ 表
+   ・列が多いので、狭い画面では横に流せるようにしておく
+     （縦に折り返すと順位が読めなくなるため）
+   ========================================================== */
+
+.table-area {
+    flex: 1;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    overflow: auto;
+}
+
+.all-table {
+    border-collapse: collapse;
+
+    font-size: 18px;
+}
+
+.all-table th,
+.all-table td {
+    padding: 10px 14px;
+
+    border-bottom: 1px solid #3C5A78;
+
+    text-align: center;
+    white-space: nowrap;
+}
+
+.all-table thead th {
+    border-bottom: 2px solid #AAAAAA;
+
+    color: #CFE6F7;
+    font-size: 15px;
+}
+
+/* ゲームの列の見出し。「3ゲーム目」の下に小さくゲーム名を出す */
+.col-game .gno,
+.col-game .gname {
+    display: block;
+}
+
+.col-game .gname {
+    margin-top: 2px;
+
+    color: #FFFFFF;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+/* 総合順位。画面の中で一番大きい文字にする */
+.col-place {
+    font-size: 26px;
+    font-weight: bold;
+}
+
+/* プレイヤーの列。アバターと名前を横に並べる */
+.col-name {
+    text-align: left;
+}
+
+/* 名前は30文字まで入るので、1行に収めて入りきらない分は … で切る
+   （Result.css の .score-box と同じ考え方） */
+.col-name .pname {
+    display: inline-block;
+    max-width: 220px;
+
+    vertical-align: middle;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* アバター画像。透過してあるので枠も背景も付けない */
+.avatar-img {
+    width: 44px;
+    height: 54px;
+
+    margin-right: 10px;
+
+    vertical-align: middle;
+
+    object-fit: contain;
+}
+
+/* 合計ポイント。順位の次に目立たせる */
+.col-pts {
+    color: #FFD25E;
+
+    font-size: 24px;
+    font-weight: bold;
+}
+
+/* 総合1位の行だけ薄く敷いて目立たせる。
+   同点で1位が2人のときは、上の1行にだけ付く（見た目の話なので許容） */
+.all-table tbody tr.top {
+    background-color: rgba(255, 210, 94, 0.12);
+}
+
+/* 結果なしで開かれたとき */
+.no-rec {
+    color: #FFFFFF;
+    font-size: 18px;
+}
+
+/* ==========================================================
+   ■ 下のボタン
+   ・形は Result.css の .next-button にそろえてある
+   ========================================================== */
+
+.btn-area {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+
+    padding: 10px 0;
+}
+
+.all-button {
+    width: 170px;
+    height: 52px;
+
+    background-color: #FFFFFF;
+    color: #102B43;
+
+    border: 3px solid #EF762E;
+    border-radius: 10px;
+
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+
+    font-size: 19px;
+    font-weight: bold;
+    text-decoration: none;
+
+    cursor: pointer;
+}
+
+.all-button:hover {
+    background-color: #FFE6D4;
+}
+
+/* カーソル（＝ブラウザのフォーカス）。コントローラで合わせたときに
+   どこにいるか分かるようにする。
+   :focus-visible は使わない（js からの focus() が当たらないため）。
+   他の画面（Mode / リザルト）と同じ見た目にそろえてある */
+.all-button:focus {
+    background-color: #EF762E;
+
+    outline: none;
+}
+
+/* ボタンに書いてあるコントローラのボタン名 */
+.controller-button {
+    width: 28px;
+    height: 28px;
+
+    border-radius: 50%;
+
+    background-color: #102B43;
+    color: #FFFFFF;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    font-size: 16px;
+}
+
+/* 操作ガイド */
+.guide {
+    margin: 0;
+
+    color: #CFE6F7;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* ==========================================================
+   ■ 背景画像
+   ・パスは「このCSSから見た相対」。css/ の1つ上が webapp なので ../img/ で届く
+     （CSSでは ${pageContext…} が使えないため、相対で書く）
+   ・1枚目の linear-gradient … 元の画面の色を薄くかぶせる膜。
+     画像の上に直接文字を置くと読めないので、暗さをそろえている
+   ・background-color は残してある（画像が出るまでと、読めなかったとき用）
+   ========================================================== */
+.all-screen {
+    background-image:
+        linear-gradient(rgba(16, 43, 67, 0.72), rgba(16, 43, 67, 0.72)),
+        url("../img/menuBG.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}

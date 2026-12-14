@@ -28,8 +28,32 @@ const KEY = "cpty_gp"; // Pごとの記録の sessionStorage キー
 const KEYT = "cpty_tar"; // 選択人数の sessionStorage キー
 const GST = "guest"; // ゲスト名
 const INI = 1; // 選択人数の初期値
-const CMN = 1; // players.color の最小（init.sql は 1〜10）
-const CMX = 10; // players.color の最大。0 は「色が決まっていない」に使う
+const CMN = 1; // 登録した人の players.color の最小（init.sql は 1〜10）
+const CMX = 10; // 同じく最大
+// ゲスト（未ログイン）の色。黒のアバター（blackAva.png）に対応する。
+// 登録で選べる 1〜10 とは別枠にしてあるので、CMN〜CMX には入れない
+// （init.sql の guest の行も 0）
+const GCL = 0;
+
+// アバターカラー番号（players.color）と画像ファイルの対応。
+// 添字0はゲスト（未ログイン）の黒。登録で選べるのは CMN〜CMX（1〜10）。
+// 画像は webapp/img に置いてある。取り出すのは ava(p)
+// ※ 同じ対応を SignUp.jsp（data-ava）と Result.jsp（AVA）にも書いてある。
+//   色を足す・画像を差し替えるときは3か所とも直すこと。
+//   一覧と手順は doc/README.md の「アバターカラー対応表」
+const AVA = [
+  "blackAva.png",
+  "redAva.png",
+  "orengeAva.png",
+  "yellowAva.png",
+  "limeGreenAva.png",
+  "greenAva.png",
+  "emeraldGreenAva.png",
+  "emeraldAva.png",
+  "blueAva.png",
+  "purpleAva.png",
+  "pinkAva.png",
+];
 
 let pls = []; // Pごとの記録 [{ idx, id, name, tok }]（init で復元）
 let tarPls = INI; // 選択人数（targetPlayers）
@@ -128,11 +152,11 @@ function onErr(fn) {
 
 /* ----------------------------------------------------------
    c_gp(): 空のP状態を作る（未割り当て・ゲスト）
-   ・col は players.color（1〜10）。0 は「色が決まっていない」。
-     init.sql の color は 1〜10 なので、0 とはぶつからない
+   ・col は players.color。登録した人は 1〜10、ゲスト（未ログイン）は 0
+     （init.sql の guest の行と同じ。0 は黒のアバター）
    ---------------------------------------------------------- */
 function c_gp() {
-  return { idx: null, id: null, name: GST, tok: null, col: 0 };
+  return { idx: null, id: null, name: GST, tok: null, col: GCL };
 }
 
 /* ----------------------------------------------------------
@@ -499,24 +523,23 @@ function setTar(n) {
 /* ----------------------------------------------------------
    lgin(p, name, tok, col): ログイン成功後に、サーバから返った
    name と tok と色をPに紐づけて保存する
-   ・col は省略できる（省略＝0＝色が決まっていない）。
-     ゲームの画面は、0 のときはP番号ごとの既定色を使えばよい
-   ・1〜10 の整数でなければ 0 にする（players.color の範囲）
+   ・col は省略できる（省略＝ゲストと同じ 0）
+   ・1〜10 の整数でなければ 0（ゲスト＝黒）にする
    ---------------------------------------------------------- */
 function lgin(p, name, tok, col) {
   pls[p].name = name;
   pls[p].tok = tok;
-  pls[p].col = Number.isInteger(col) && col >= CMN && col <= CMX ? col : 0;
+  pls[p].col = Number.isInteger(col) && col >= CMN && col <= CMX ? col : GCL;
   save();
 }
 
 /* ----------------------------------------------------------
-   lout(p): Pをゲストに戻す（name=guest, tok=null, col=0）
+   lout(p): Pをゲストに戻す（name=guest, tok=null, col=ゲストの色）
    ---------------------------------------------------------- */
 function lout(p) {
   pls[p].name = GST;
   pls[p].tok = null;
-  pls[p].col = 0;
+  pls[p].col = GCL;
   save();
 }
 
@@ -527,6 +550,20 @@ function lout(p) {
 function pl(p) {
   const s = pls[p];
   return { name: s.name, tok: s.tok, col: s.col, guest: s.tok === null };
+}
+
+/* ----------------------------------------------------------
+   ava(p): Pのアバター画像のファイル名を返す（例 "redAva.png"）
+   ・色は pl(p).col（登録した人は 1〜10、ゲストは 0）
+   ・範囲の外の値が入っていてもゲストの黒に落とすので、必ず絵が出る
+   ・URLは使う側で組む（モジュールからは JSP の contextPath が読めないため、
+     画面が属性などで渡しているパスに、この名前をつなげて使う）
+   ---------------------------------------------------------- */
+function ava(p) {
+  const c = pl(p).col;
+  const ok = Number.isInteger(c) && c >= 0 && c < AVA.length;
+
+  return AVA[ok ? c : GCL];
 }
 
 /* ==========================================================
@@ -557,4 +594,5 @@ export {
   lgin,
   lout,
   pl,
+  ava,
 };

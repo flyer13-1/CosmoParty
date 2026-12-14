@@ -109,6 +109,32 @@ h1 {
     outline: none;
 }
 
+/* 音源のクレジット（画面の左下）。
+   ・fixed にしているのは、body が flex で中央ぞろえになっていて、
+     そこに混ぜると真ん中の文字の位置がずれるため。流れから外して置く
+   ・白い文字だけだと、背景の地球や惑星など明るい所に重なったときに
+     溶けて読めない。半透明のグレーの札を敷いて、背景が何であっても
+     同じ条件で読めるようにする
+   ・札があるので文字の影は切る。14px の小さい字に影を付けると
+     にじんで、かえって読みにくくなるため
+   ・読めればよく、タイトルより目立ってはいけない */
+.credit {
+    position: fixed;
+    left: 24px;
+    bottom: 18px;
+
+    margin: 0;
+    padding: 5px 12px;
+
+    background-color: rgba(70, 70, 70, 0.6);
+    border-radius: 6px;
+
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.9);
+    text-shadow: none;
+}
+
 #start {
     animation: blink 1s infinite;
 }

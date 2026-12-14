@@ -1,0 +1,317 @@
+@charset "UTF-8";
+
+/* ==========================================================
+   GFast.css  早打ち勝負（元の名前は「見切り」）
+   ・元は task-kogawa で作られたもの。配置と演出はそのままで、
+     ほかのゲーム画面に合わせて直してある
+     - 背景を白地からメニューと同じ宇宙の絵に変えた
+     - Pごとの枠は人数ぶん js が作る（#p1〜#p4 の決め打ちをやめた）
+     - キャラの絵（.char）は元のまま。当てると構えの絵に変わる
+   ========================================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+}
+
+body {
+    /* 背景はメニューと同じ絵に暗幕を重ねる（パスはこのCSSから見た相対）。
+       文字が白なので、重ねないと読めない */
+    background-color: #102b43;
+    background-image:
+        linear-gradient(rgba(16, 43, 67, 0.70), rgba(16, 43, 67, 0.70)),
+        url("../img/menuBG.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+
+    color: white;
+    text-align: center;
+    font-family: "Yu Gothic", "Meiryo", sans-serif;
+}
+
+#game {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+}
+
+h1 {
+    margin: 10px 0 4px;
+    font-size: clamp(26px, 4vw, 44px);
+    letter-spacing: 4px;
+}
+
+/* 今の状況 */
+#message {
+    min-height: 36px;
+    margin: 0;
+
+    font-size: clamp(18px, 2vw, 28px);
+    font-weight: bold;
+    color: #ffd25e;
+}
+
+/* ===================================== */
+/* 物体が横切る帯 */
+/* ===================================== */
+
+/* 物体を見るところなので、画面の幅いっぱい・高さも取れるだけ取る。
+   高さは「画面の高さの4割」を基準にして、低い画面でも潰れないようにしている */
+#lane {
+    position: relative;
+
+    width: min(98vw, 1400px);
+    height: clamp(200px, 40vh, 380px);
+
+    margin: 6px auto 0;
+
+    border: 4px solid #53d8ff;
+    border-radius: 12px;
+
+    background: rgba(1, 8, 20, 0.55);
+
+    overflow: hidden;
+}
+
+/* 横切る物体。帯の高さに合わせて大きくする
+   （js は出したあとに実際の幅を測って、外に置く位置を決めている） */
+#obj {
+    position: absolute;
+
+    top: 50%;
+    left: -9999px;
+
+    width: clamp(90px, 22vh, 190px);
+    height: clamp(90px, 22vh, 190px);
+
+    object-fit: contain;
+
+    transform: translateY(-50%);
+
+    display: none;
+}
+
+/* 撃ち落としたとき */
+#obj.boom {
+    animation: boom 0.3s forwards;
+}
+
+@keyframes boom {
+    0% {
+        transform: translateY(-50%) scale(1);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateY(-50%) scale(2);
+        opacity: 0;
+    }
+}
+
+/* ===================================== */
+/* Pごとの枠 */
+/* ===================================== */
+
+#players {
+    width: min(98vw, 1400px);
+
+    margin: 8px auto 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+
+    gap: 10px;
+}
+
+.player {
+    flex: 1;
+    max-width: 150px;
+
+    padding: 6px;
+
+    border: 2px solid #53d8ff;
+    border-radius: 12px;
+
+    background: rgba(1, 8, 20, 0.55);
+}
+
+/* 帯を大きく取るぶん、キャラは画面の高さに合わせて控えめにする */
+.char {
+    width: 100%;
+    max-width: 95px;
+    max-height: 14vh;
+    height: auto;
+
+    object-fit: contain;
+}
+
+.pname {
+    margin: 2px 0;
+
+    font-size: clamp(13px, 1.5vw, 18px);
+    font-weight: bold;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ptime {
+    font-size: clamp(12px, 1.3vw, 16px);
+    color: #c5d8e8;
+}
+
+/* 当てた */
+.player.win {
+    border-color: gold;
+    box-shadow: 0 0 15px gold;
+    transform: scale(1.05);
+}
+
+/* お手つき・フライング（押したが間違っていた）。
+   自分から動いたしくじりなので、目立つ橙で光らせる。
+   当たり（金）と色で見分けられるようにしてある */
+.player.foul {
+    border-color: #ff8c2b;
+    box-shadow: 0 0 15px rgba(255, 140, 43, 0.7);
+}
+
+/* 撃ち逃し（反応できなかった）。
+   「何もしなかった」側のしくじりなので、光らせず暗く沈める。
+   お手つき（橙で光る）と逆の見た目にして、どちらをやったのか
+   枠を見ただけで分かるようにする */
+.player.miss {
+    border-color: #6b7c8c;
+    opacity: 0.55;
+}
+
+/* 隕石が何回目か */
+#result {
+    display: inline-block;
+
+    margin-top: 10px;
+    padding: 6px 16px;
+
+    border: 2px solid #315779;
+    border-radius: 12px;
+
+    background: rgba(1, 8, 20, 0.55);
+
+    font-size: clamp(14px, 1.5vw, 20px);
+}
+
+/* ===================================== */
+/* 開始前・終了の画面（チキンレースと同じ作り） */
+/* ===================================== */
+
+.overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background: rgba(1, 8, 20, 0.88);
+}
+
+.hidden {
+    display: none !important;
+}
+
+.start-panel {
+    width: min(90%, 520px);
+    padding: 30px 20px;
+
+    border: 2px solid #53d8ff;
+    border-radius: 18px;
+
+    background: linear-gradient(145deg, #173c60, #07182c);
+
+    text-align: center;
+    box-shadow: 0 0 30px rgba(0, 208, 255, 0.2);
+}
+
+.start-panel h2 {
+    color: #75eaff;
+    letter-spacing: 4px;
+}
+
+.start-panel p {
+    margin: 10px 0 0;
+    font-size: 16px;
+    color: #cfe6f7;
+}
+
+/* 今の難易度（飛ぶ速さが変わる） */
+.start-panel .lv-line {
+    margin-top: 10px;
+    color: #ffd25e;
+    font-weight: bold;
+}
+
+/* カウントダウンの数字 */
+.count-num {
+    margin-top: 10px;
+
+    font-size: 90px;
+    font-weight: bold;
+    line-height: 1.1;
+
+    color: #ffd25e;
+    text-shadow: 0 0 25px rgba(255, 180, 40, 0.8);
+}
+
+.end-item {
+    padding: 10px;
+    margin: 8px 0;
+
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+
+    font-size: 17px;
+}
+
+/* リザルトへ移るまでの案内 */
+.to-result {
+    margin: 18px 0 0;
+    font-size: 15px;
+    color: #9fc4de;
+}
+
+/* ===================================== */
+/* 画面が低い場合 */
+/* ===================================== */
+
+@media (max-height: 700px) {
+    h1 {
+        margin: 4px 0 2px;
+        font-size: clamp(20px, 3vw, 30px);
+    }
+
+    #message {
+        min-height: 28px;
+        font-size: clamp(15px, 1.8vw, 22px);
+    }
+
+    .char {
+        max-width: 70px;
+    }
+
+    #result {
+        margin-top: 6px;
+        padding: 4px 12px;
+    }
+}

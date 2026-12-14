@@ -31,6 +31,14 @@
    }
    loop();
 
+   ※ 移動・決定・戻るの効果音は、このファイルが sound.js に鳴らさせる。
+     この3つは全画面で同じなので、画面ごとに書かずにここ1か所にまとめた
+     （画面固有の音が要るときは、その画面の js が sound.js を直接使う）
+     音は stp() ではなく go / adj / fix / back の中に入れてあるので、
+     ループからでも画面側から直接呼んでも、同じように鳴る
+     決定・戻るは、音を鳴らしてから WAIT ミリ秒おいて画面を移す。
+     すぐ移ると鳴る前にページごと消えてしまうため
+
    ※ import しただけで下の2つは始まる（画面側で呼ばなくてよい）
      ・サーバ（JSP）が入れた文を通知に出す（srv）
      ・gamepadAPI のエラーを通知に出す（GP.onErr の登録）
@@ -51,6 +59,7 @@
 "use strict"; //jsのモード
 import * as GP from "./gamepadAPI.js";
 import * as NT from "./notice.js";
+import * as SD from "./sound.js";
 
 /* ==========================================================
    ■ 要素の宣言
@@ -73,7 +82,13 @@ const BCK = 1; // B（戻る）
 
 const STP = 5; // range を1回で動かす量
 
+// 決定・戻るで画面が変わるとき、音が鳴り始めるまで待つ時間（ミリ秒）。
+// 待たずに移ると、鳴らした直後にページごと消えて音が聞こえない
+// （カーソル移動の音だけ聞こえていたのは、移動では画面が変わらないため）
+const WAIT = 120;
+
 let pos = 0; // 今カーソルがある項目の番号
+let busy = false; // 上の待ち時間の最中か（この間は操作を受け付けない）
 
 let fixF = null; // 決定のときに呼ぶ関数（使う側が onFix で登録）
 let bakF = null; // 戻るのときに呼ぶ関数（使う側が onBack で登録）
@@ -115,6 +130,21 @@ function kind(el) {
    ---------------------------------------------------------- */
 function fire(el, t) {
   el.dispatchEvent(new Event(t, { bubbles: true }));
+}
+
+/* ----------------------------------------------------------
+   later(fn): 音が鳴り始めるのを待ってから fn を実行する
+   ・fn は「画面が変わるかもしれない操作」（click / history.back）
+   ・待っている間は busy を立てて、二重に押せないようにする
+   ・画面が変わらなかったときのために、fn の前に busy を戻す
+   ---------------------------------------------------------- */
+function later(fn) {
+  busy = true;
+
+  window.setTimeout(() => {
+    busy = false;
+    fn();
+  }, WAIT);
 }
 
 /* ==========================================================
@@ -179,18 +209,34 @@ function cur() {
 }
 
 /* ----------------------------------------------------------
+   sync(): ブラウザのフォーカスからカーソルの位置を数え直す
+   ・このファイルは「カーソル＝ブラウザのフォーカス」という作りなので、
+     pos とフォーカスがずれたままにしない
+   ・ずれるのは Tab やマウスのときだけではない。画面側が
+       BM.set(…);      ← ここで pos は 0 に戻る
+       el.focus();     ← 見た目のカーソルだけ動く
+     と書くと、pos は先頭のまま残る。この状態で A を押すと、
+     画面に見えているものではなく先頭の項目が押されてしまう
+     （ゲーム選択のポップアップで A が B と同じ動きになっていた原因）
+   ・見つからなければ今の pos のまま（対象の外にフォーカスがあるとき）
+   ---------------------------------------------------------- */
+function sync() {
+  const now = itms.findIndex((it) => it.el === document.activeElement);
+  if (now !== -1) pos = now;
+}
+
+/* ----------------------------------------------------------
    go(d): カーソルを d（+1 / -1）動かす。端まで行ったら反対側へ回る
-   ・Tabやマウスで動かされていたら、その位置から数え直す
-     （カーソル＝フォーカスなので、ずれたままにしない）
    ---------------------------------------------------------- */
 function go(d) {
   if (itms.length === 0) return;
 
-  const now = itms.findIndex((it) => it.el === document.activeElement);
-  if (now !== -1) pos = now;
+  sync();
 
   pos = (pos + d + itms.length) % itms.length;
   itms[pos].el.focus();
+
+  SD.play("move");
 }
 
 /* ==========================================================
@@ -202,6 +248,8 @@ function go(d) {
    ・それ以外の項目では何もしない
    ---------------------------------------------------------- */
 function adj(d) {
+  sync();
+
   const it = itms[pos];
   if (!it) return;
 
@@ -217,6 +265,7 @@ function adj(d) {
 
     rs[nxt].checked = true;
     fire(rs[nxt], "change");
+    SD.play("move");
     return;
   }
 
@@ -228,6 +277,7 @@ function adj(d) {
     if (v > mx) v = mx;
     it.el.value = String(v);
     fire(it.el, "input");
+    SD.play("move");
   }
 }
 
@@ -236,30 +286,51 @@ function adj(d) {
    ・onFix で登録した関数が true を返したら、ここでは何もしない
    ・rad / rng は ←→ で動かすものなので、押し方を通知で案内する
    ・それ以外は押す（ボタン・リンク・入力欄）
+   ・音は「押せたとき」だけ鳴らす。rad / rng は押せないものなので
+     鳴らさない（案内の通知だけ出す）
+   ・押すのは音を鳴らしてから少し待つ（later）。すぐ押すと、画面が
+     変わる決定では音が聞こえないため。onFix で処理済みのときは
+     画面が変わるとは限らないので待たない（使う側の判断に任せる）
    ---------------------------------------------------------- */
 function fix() {
+  sync();
+
   const it = itms[pos];
   if (!it) return;
-  if (fixF && fixF(it.el) === true) return; // 使う側で処理済み
+
+  if (fixF && fixF(it.el) === true) {
+    SD.play("decide"); // 使う側で処理済み。押せてはいるので鳴らす
+    return;
+  }
 
   if (it.kd === "rad" || it.kd === "rng") {
     NT.notice("←→ で選んでください");
     return;
   }
-  it.el.click();
+
+  SD.play("decide");
+  later(() => it.el.click());
 }
 
 /* ----------------------------------------------------------
    back(): 戻る（Bボタン）
    ・onBack で登録した関数が true を返したら、ここでは何もしない
    ・data-fwd-back があればそれを押す。無ければ1つ前のページへ
+   ・fix() と同じく、音を鳴らしてから少し待って移る（later）
    ---------------------------------------------------------- */
 function back() {
-  if (bakF && bakF() === true) return; // 使う側で処理済み
+  if (bakF && bakF() === true) {
+    SD.play("back"); // 使う側で処理済み。戻ってはいるので鳴らす
+    return;
+  }
 
-  const b = document.querySelector("[data-fwd-back]");
-  if (b) b.click();
-  else window.history.back();
+  SD.play("back");
+
+  later(() => {
+    const b = document.querySelector("[data-fwd-back]");
+    if (b) b.click();
+    else window.history.back();
+  });
 }
 
 /* ==========================================================
@@ -274,8 +345,12 @@ function back() {
    ・何をしたかの名前を返す（"up" / "down" / "left" / "right" /
      "fix" / "back"）。何も押されていなければ null
    ・同時に押されていても、効くのは上に書いてあるもの1つだけ
+   ・決定・戻るの音を待っている間（busy）は何もしない。待っている最中に
+     カーソルを動かされると、音と違うものが押されたように見えるため
    ---------------------------------------------------------- */
 function stp() {
+  if (busy) return null;
+
   if (GP.anyDn(UP)) {
     go(-1);
     return "up";

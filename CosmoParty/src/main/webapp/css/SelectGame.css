@@ -78,18 +78,16 @@ body {
     gap: 25px;
 }
 
-/* ゲームボタン */
+/* ゲームボタン
+
+   色（紺の半透明＋白枠、カーソルでオレンジ）は button.css が持っている。
+   ここに background / color を書くと、こちらの方が後から読まれる
+   button.css に勝ってしまい、薄い地に白文字（＝読めない）になる。
+   ここで決めるのは大きさと並べ方だけ */
 .gameBtn {
 
     width: 260px;
     height: 180px;
-
-    border: none;
-    border-radius: 25px;
-
-    background: #ececec;
-
-    cursor: pointer;
 
     display: flex;
     flex-direction: column;
@@ -97,6 +95,11 @@ body {
     align-items: center;
 
     transition: 0.2s;
+}
+
+/* カードは角を大きく丸める。button.css（12px）より強い指定で上書きする */
+.gameArea .gameBtn {
+    border-radius: 25px;
 }
 
 .gameBtn:hover {
@@ -119,7 +122,7 @@ body {
     font-weight: bold;
 }
 
-/* 戻るボタン */
+/* 戻るボタン（色は button.css。ここは位置と大きさだけ） */
 .backBtn {
 
     position: fixed;
@@ -130,240 +133,34 @@ body {
     width: 110px;
     height: 55px;
 
-    border: none;
-    border-radius: 10px;
-
-    background: white;
-
     font-size: 24px;
-    font-weight: bold;
-
-    cursor: pointer;
 }
 
-.backBtn:hover {
-    background: #e0e0e0;
-}
+/* マウスを乗せたときの色も button.css（オレンジ）にまとめた */
 
-/* ==========================
-   ポップアップ背景
-========================== */
+/* ==========================================================
+   ■ ポップアップ（ゲームの説明）は css/popup.css へ移した
+   ・ランダムモードの抽選画面でも同じポップアップを出すことになったため。
+     同じCSSを2つの画面に書き写すと、片方だけ直して食い違う
+   ・この画面のJSPは「SelectGame.css → popup.css → button.css」の順に読む。
+     button.css が最後なのは、ボタンの色味を全画面でそろえる1枚だから
+   ・直す場所: .popupOverlay / .popup / .popupContent / .movieArea /
+     .descriptionArea / .popupButtons / .popupBtn → すべて popup.css
+   ========================================================== */
 
-.popupOverlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.7);
-    z-index: 1000;
-
-    justify-content: center;
-    align-items: center;
-}
-
-/* ポップアップ表示時 */
-.popupOverlay.active {
-    display: flex;
-}
-
-/* ==========================
-   ポップアップ本体
-========================== */
-
-.popup {
-    width: 78vw;
-    height: 75vh;
-    min-height: 420px;
-    max-width: 1300px;
-
-    background: #102B43;
-    border: 3px solid white;
-    border-radius: 20px;
-
-    padding: 25px 35px;
-
-    display: flex;
-    flex-direction: column;
-    color: white;
-}
-
-/* タイトル */
-
-.popup h2 {
-    text-align: center;
-    font-size: 36px;
-    margin: 0 0 20px;
-    padding-bottom: 15px;
-    border-bottom: 1px solid #AAAAAA;
-}
-
-/* ==========================
-   説明・映像エリア
-========================== */
-
-.popupContent {
-    flex: 1;
-    min-height: 0;
-
-    display: flex;
-    gap: 25px;
-    padding: 15px 0 25px;
-}
-
-/* プレイ映像エリア */
-
-.movieArea {
-    width: 48%;
-    background: #071D30;
-    border: 2px solid #667D91;
-    border-radius: 12px;
-
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-}
-
-.movieArea p {
-    font-size: 24px;
-    font-weight: bold;
-}
-
-.movieArea span {
-    font-size: 14px;
-    color: #AAAAAA;
-}
-
-/* 説明エリア */
-
-.descriptionArea {
-    flex: 1;
-    background: #183D5B;
-    border-radius: 12px;
-    padding: 25px;
-    overflow-y: auto;
-}
-
-.descriptionArea h3 {
-    font-size: 26px;
-    margin: 0 0 20px;
-    border-bottom: 2px solid #AAAAAA;
-    padding-bottom: 12px;
-}
-
-.descriptionArea p {
-    font-size: 20px;
-    line-height: 2;
-    white-space: pre-wrap;
-}
-
-/* ==========================
-   下部ボタン
-========================== */
-
-.popupButtons {
-    display: grid;
-    grid-template-columns:
-        1fr 1fr 1fr 1fr 1.6fr;
-    gap: 12px;
-    height: 65px;
-    flex-shrink: 0;
-}
-
-/* ボタン共通
-
-   色（紺の半透明＋白枠、カーソルでオレンジ）は button.css が持っている。
-   ここに background / color を書くと、こちらの方が強い指定になって
-   button.css が効かなくなり、白地に白文字（＝白飛び）になるので書かない。
-   ここで決めるのは文字の大きさだけ */
-
-.popupBtn {
-    font-size: 20px;
-
-    transition: 0.2s;
-}
-
-/* 選択中のボタン */
-
-.popupBtn.focused {
-    border: 4px solid #FF7F22;
-    transform: scale(1.03);
-}
-
-/* 難易度選択済み … 枠をオレンジで残す（button.css の .difficultyBtn.chosen）
-   ゲームスタート … ふだんの見た目のまま（button.css）
-   未選択で押せないとき … 薄くする（button.css の .startBtn:disabled）
-   戻る           … ふだんの見た目のまま
-   ※ 以前はここで白やグレーに塗っていたが、button.css の白文字と重なって
-     読めなくなったので外した。塗りはカーソルの印だけに使う */
-
-/* ==========================
-   画面サイズ対応
-========================== */
-
-@media (max-width: 800px) {
-    .popup {
-        width: 94vw;
-        height: 85vh;
-        padding: 15px;
-    }
-
-    .popupContent {
-        flex-direction: column;
-    }
-
-    .movieArea {
-        width: 100%;
-        min-height: 120px;
-    }
-
-    .popupButtons {
-        gap: 5px;
-        grid-template-columns: repeat(5, 1fr);
-    }
-
-    .popupBtn {
-        font-size: 13px;
-    }
-
-    .popup h2 {
-        font-size: 26px;
-    }
-}
 /* ==========================================================
    ■ ここから下は SelectGame.js を baseMove に乗せたときに足したぶん
    ・カーソルは baseMove.js が動かすブラウザのフォーカスそのもの。
-     見た目はここの :focus に書く（:focus-visible は使わない。
+     見た目は :focus に書く（:focus-visible は使わない。
      コントローラからの focus() は :focus-visible に当たらないため）
-   ・.focused は前のjsが付けていた class。CSSは残してあるので、
-     どちらでも同じ見た目になる
    ========================================================== */
 
-/* カーソル（baseMove.js が動かすフォーカス）。
-   「枠」ではなく「塗り」にして、タイトル画面と同じ出し方にそろえてある */
-.gameBtn:focus,
-.backBtn:focus {
-    background-color: #EF762E;
-    color: #FFFFFF;
-
-    outline: none;
-}
-
-.popupBtn:focus {
-    background-color: #EF762E;
-    color: #FFFFFF;
-
-    outline: none;
-    transform: scale(1.03);
-}
-
-/* まだ作っていないゲーム（JSPで disabled にしてある） */
+/* まだ作っていないゲーム（JSPで disabled にしてある）。
+   色はほかの画面と同じ「薄くする」だけにそろえた（button.css の :disabled）。
+   ここで灰色に塗ると、白い文字と重なって読めなくなる */
 .gameBtn:disabled {
-    background: #9a9a9a;
-    color: #4a4a4a;
     cursor: not-allowed;
-    opacity: 0.55;
+    opacity: 0.45;
 }
 
 .gameBtn:disabled:hover {
@@ -382,8 +179,7 @@ body {
     justify-content: center;
     align-items: center;
 
-    color: #102B43;
-    text-decoration: none;
+    /* 文字の色は button.css（白）。ここで紺にすると、紺の地と重なって消える */
 }
 
 /* 操作ガイド */

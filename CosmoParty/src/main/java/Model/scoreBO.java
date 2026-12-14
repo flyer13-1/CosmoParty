@@ -17,6 +17,38 @@ public class scoreBO {
 	private static final String GUEST = "guest";
 
 	/**
+	 * 点を持たないゲームの名前（game.name と同じ字で書く）。
+	 *
+	 * 心理戦は「誰が爆発したか」で順位を付けるゲームで、点が無い。
+	 * ハイスコアに並べても中身が空の表になるだけなので、
+	 *   ・スコア画面のゲーム一覧には出さない（scoreGames）
+	 *   ・score テーブルにも入れない（save）
+	 * ゲーム選択からは今までどおり遊べる（ここは記録の話だけ）。
+	 *
+	 * ※ 遊び方が変わって点が付くようになったら、ここから名前を消す。
+	 *   DBの game テーブルからは消さないこと。score.game_id の
+	 *   外部キーが外れて、過去の記録ごと消える
+	 */
+	private static final String[] NOSC = { "心理戦" };
+
+	/**
+	 * そのゲームが点を持つか（＝ハイスコアに並べるか）。
+	 */
+	public static boolean hasScore(String name) {
+		if (name == null) {
+			return false;
+		}
+
+		for (String s : NOSC) {
+			if (s.equals(name)) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
 	 * ランキングを全件返す（全ゲーム × 全難易度の上位10件）。
 	 * 並びは ゲームID → 難易度ID → 順位 の昇順（SQLの ORDER BY のまま）。
 	 */
@@ -26,11 +58,38 @@ public class scoreBO {
 	}
 
 	/**
-	 * ゲーム一覧を返す。画面の左に並べる順＝game.id の昇順。
+	 * ゲーム一覧を返す。並びは game.id の昇順。
+	 *
+	 * DBに在る行をそのまま返す（id を引く用）。スコア画面に並べるのは
+	 * 下の scoreGames() の方を使うこと。
 	 */
 	public ArrayList<GameJb> games() {
 		game dao = new game();
 		return dao.find();
+	}
+
+	/**
+	 * スコア画面に並べるゲーム一覧。点を持たないゲーム（NOSC）を外して返す。
+	 *
+	 * 一覧から外すだけで、DBの game テーブルには手を付けない
+	 * （消すと score.game_id の外部キーが外れる）。
+	 */
+	public ArrayList<GameJb> scoreGames() {
+		ArrayList<GameJb> list = games();
+
+		if (list == null) {
+			return null;
+		}
+
+		ArrayList<GameJb> out = new ArrayList<GameJb>();
+
+		for (GameJb g : list) {
+			if (hasScore(g.getName())) {
+				out.add(g);
+			}
+		}
+
+		return out;
 	}
 
 	/**
@@ -154,7 +213,14 @@ public class scoreBO {
 		}
 
 		// ゲームと難易度はDBに在るものか確かめる（画面の値を信用しない）
-		if (findGame(gameId) == null || findLv(lvId) == null) {
+		GameJb g = findGame(gameId);
+
+		if (g == null || findLv(lvId) == null) {
+			return 0;
+		}
+
+		// 点を持たないゲーム（心理戦）は、点が送られてきても残さない
+		if (!hasScore(g.getName())) {
 			return 0;
 		}
 

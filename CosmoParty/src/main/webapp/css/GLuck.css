@@ -1,0 +1,468 @@
+@charset "UTF-8";
+
+/* ==========================================================
+   GLuck.css  二者択一
+   ・元は task-ogino で作られたもの。ゲームの見た目はそのままで、
+     人数ぶんのPを js が作る形に合わせて直してある
+     - #p1〜#p4 の決め打ちの位置をやめた（位置は js が入れる）
+     - 丸に名前を出すようにした（.pname）
+   ========================================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+}
+
+body {
+    /* 背景は星空の絵。
+       ・パスは「このCSSから見た相対」。css/ の1つ上が webapp なので ../img/
+         （CSSでは ${pageContext…} が使えないため、相対で書く）
+       ・暗幕（linear-gradient）は重ねない。もともと暗い絵なので潰れる
+       ・この絵は A/B エリアの下に敷いてある。2枚が画面を埋めてしまうので、
+         エリア側を半透明にして透かしている（下の .areaA / .areaB）
+       ・background-color は残す（絵が出るまでと、読めなかったとき用） */
+    background-color: #111;
+    background-image: url("../img/starBG.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+
+    font-family: "Yu Gothic", "Meiryo", sans-serif;
+    overflow: hidden;
+}
+
+.gameArea {
+    position: relative;
+
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+
+    overflow: hidden;
+}
+
+/* ===================================== */
+/* Aエリア（上半分） */
+/* ===================================== */
+
+.areaA {
+    position: absolute;
+
+    top: 0;
+    left: 0;
+
+    width: 100%;
+    height: 50%;
+
+    /* 半透明にして、body の星空を透かす。不透明のままだと画面を
+       上下2枚で埋めてしまい、背景が1pxも見えない。
+       A/B の見分けは付けたいので、色味は残る濃さにしてある
+       （薄くしたければ 0.80 を下げる。.areaB も同じ値にそろえること） */
+    background: rgba(79, 29, 57, 0.80);
+
+    border-bottom: 4px dashed white;
+}
+
+/* ===================================== */
+/* Bエリア（下半分） */
+/* ===================================== */
+
+.areaB {
+    position: absolute;
+
+    bottom: 0;
+    left: 0;
+
+    width: 100%;
+    height: 50%;
+
+    /* .areaA と同じ理由で半透明。濃さは .areaA とそろえる */
+    background: rgba(24, 44, 109, 0.80);
+}
+
+/* ===================================== */
+/* A/B文字 */
+/* ===================================== */
+
+.areaLetter {
+    position: absolute;
+
+    left: 50%;
+    top: 50%;
+
+    transform: translate(-50%, -50%);
+
+    color: white;
+
+    font-size: clamp(70px, 12vw, 150px);
+    font-weight: bold;
+
+    opacity: 0.3;
+}
+
+/* ===================================== */
+/* タイマー */
+/* ===================================== */
+
+#timer {
+    position: absolute;
+
+    top: 20px;
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    width: 90px;
+    height: 90px;
+
+    border-radius: 50%;
+
+    background: white;
+    border: 4px solid orange;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    font-size: 48px;
+    font-weight: bold;
+
+    z-index: 100;
+}
+
+/* ===================================== */
+/* ラウンド */
+/* ===================================== */
+
+#roundLabel {
+    position: absolute;
+
+    top: 25px;
+    left: 30px;
+
+    color: white;
+
+    font-size: 32px;
+    font-weight: bold;
+
+    z-index: 100;
+}
+
+/* ===================================== */
+/* 難易度（ラウンドの下に小さく出す） */
+/* ===================================== */
+
+#lvLabel {
+    position: absolute;
+
+    top: 62px;
+    left: 30px;
+
+    color: #ffd25e;
+
+    font-size: 18px;
+    font-weight: bold;
+
+    z-index: 100;
+}
+
+/* ===================================== */
+/* 判定の文 */
+/* ===================================== */
+
+#resultText {
+    position: absolute;
+
+    top: 25px;
+    right: 30px;
+
+    color: white;
+
+    font-size: 30px;
+    font-weight: bold;
+
+    text-align: right;
+
+    z-index: 100;
+}
+
+/* ===================================== */
+/* 操作説明 */
+/* ===================================== */
+
+#controlGuide {
+    position: absolute;
+
+    bottom: 20px;
+    left: 20px;
+
+    color: white;
+
+    font-size: 18px;
+    font-weight: bold;
+
+    line-height: 1.8;
+
+    background: rgba(0, 0, 0, 0.45);
+
+    padding: 12px 20px;
+
+    border-radius: 10px;
+
+    z-index: 100;
+}
+
+/* ===================================== */
+/* プレイヤー共通
+   （元は色のついた〇だったが、登録の色のアバターの絵に差し替えた。
+     〇の代わりに、絵の上にP番号の札、下に名前を出している）        */
+/* ===================================== */
+
+.player {
+    position: absolute;
+
+    width: 110px;
+    height: 130px;
+
+    color: white;
+    font-weight: bold;
+
+    z-index: 20;
+
+    /* 位置（left / top）は js が入れる。絵の中心をその点に合わせる */
+    transform: translate(-50%, -50%);
+
+    transition: none;
+}
+
+/* アバターの絵 */
+.pava {
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+
+    /* 暗い背景でも形が分かるように、うっすら縁を付ける */
+    filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.9));
+
+    pointer-events: none;
+    user-select: none;
+}
+
+/* 絵の上に出すP番号の札 */
+.pno {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    padding: 2px 10px;
+    margin-bottom: 2px;
+
+    border-radius: 10px;
+    border: 2px solid white;
+
+    font-size: 16px;
+
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* 絵の下に出す名前 */
+.pname {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    max-width: 160px;
+    margin-top: 2px;
+    padding: 2px 8px;
+
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.55);
+
+    font-size: 14px;
+
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    pointer-events: none;
+}
+
+/* ===================================== */
+/* P番号の札の色（P番号ごと） */
+/* ===================================== */
+
+.blue {
+    background: #3498db;
+}
+
+.green {
+    background: #27ae60;
+}
+
+.pink {
+    background: #e056fd;
+}
+
+.orange {
+    background: #f39c12;
+}
+
+/* ===================================== */
+/* SAFE */
+/* ===================================== */
+
+/* 生き残った人は緑に光らせる。
+   〇ではなく絵になったので、box-shadow（四角く光る）ではなく
+   絵の形に沿って光る drop-shadow を使う */
+.safePlayer .pava {
+    filter:
+        drop-shadow(0 0 6px #00ff00)
+        drop-shadow(0 0 14px #00ff00);
+}
+
+/* ===================================== */
+/* OUT */
+/* ===================================== */
+
+.out {
+    opacity: 0.3;
+}
+
+/* ===================================== */
+/* 爆発 */
+/* ===================================== */
+
+.explosion {
+    position: fixed;
+
+    width: 120px;
+    height: 120px;
+
+    border-radius: 50%;
+
+    background: radial-gradient(
+        circle,
+        #ffffff 0%,
+        #ffff00 20%,
+        #ff9800 50%,
+        #ff3300 75%,
+        transparent 100%
+    );
+
+    pointer-events: none;
+
+    z-index: 999;
+
+    animation: explodeEffect 1s forwards;
+}
+
+@keyframes explodeEffect {
+
+    0% {
+        transform: translate(-50%, -50%) scale(0.3);
+        opacity: 1;
+    }
+
+    50% {
+        transform: translate(-50%, -50%) scale(1.8);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(3);
+        opacity: 0;
+    }
+}
+
+/* ===================================== */
+/* 優勝 */
+/* ===================================== */
+
+/* 優勝は金色に光らせる（SAFEの緑より後に書いて、こちらを勝たせる） */
+.winner .pava {
+    filter:
+        drop-shadow(0 0 8px gold)
+        drop-shadow(0 0 20px gold);
+}
+
+.winner .pno {
+    border-color: gold;
+}
+
+/* ===================================== */
+/* SAFE/DANGER演出 */
+/* ===================================== */
+
+.areaSafe {
+    box-shadow:
+        inset 0 0 70px rgba(0, 255, 0, 0.6);
+}
+
+.areaDanger {
+    box-shadow:
+        inset 0 0 90px rgba(255, 0, 0, 0.7);
+}
+
+/* ===================================== */
+/* 小さい画面 */
+/* ===================================== */
+
+@media (max-width: 700px) {
+
+    #roundLabel {
+        font-size: 20px;
+        left: 10px;
+    }
+
+    #lvLabel {
+        font-size: 14px;
+        top: 50px;
+        left: 10px;
+    }
+
+    #timer {
+        width: 65px;
+        height: 65px;
+        font-size: 34px;
+    }
+
+    #resultText {
+        font-size: 20px;
+        right: 10px;
+    }
+
+    .player {
+        width: 80px;
+        height: 95px;
+    }
+
+    .pno {
+        font-size: 13px;
+        padding: 1px 7px;
+    }
+
+    .pname {
+        font-size: 12px;
+        max-width: 110px;
+    }
+
+    #controlGuide {
+        font-size: 13px;
+        bottom: 10px;
+        left: 10px;
+    }
+}

@@ -95,13 +95,22 @@
 				  --avatar-color … 丸の色。画像から測った実際の色を入れてある
 				                   （丸と絵の色が食い違わないように）
 
-				  番号と画像と色の対応はここが大元。増やすときは img に画像を
-				  足して、ここに1行足す（DBの color は 1〜10 の想定）
+				  ※ 同じ対応を Result.jsp（AVA）と js/Mind.js（AVA）にも
+				    書いてある。色を足す・画像を差し替えるときは3か所とも
+				    直すこと。一覧と手順は doc/README.md の
+				    「アバターカラー対応表」
+				  増やすときは img に画像を足して、ここに1行足す
+				  （登録で選べるのは 1〜10。0 はゲスト専用の黒なので
+				    ここには並べない）
 				--%>
 				<div class="color-list" data-fwd>
 
+					<%-- 赤を初めから選んでおく。選ばれていないと ←→ を押すまで
+						 どの色にも印が付かず、アバターの見本も出ないため。
+						 checked はこの1つだけに付けること（2つ以上付けると
+						 後ろの方が勝つ） --%>
 					<label class="color-option"> <input type="radio"
-						name="color" value="1" required
+						name="color" value="1" required checked
 						data-ava="${pageContext.request.contextPath}/img/redAva.png">
 						<span class="color-circle" style="--avatar-color: #da290d;"></span>
 					</label> <label class="color-option"> <input type="radio"

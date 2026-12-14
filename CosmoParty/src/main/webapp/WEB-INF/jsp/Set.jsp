@@ -21,10 +21,12 @@
               ・data-fwd      … baseMove.js がカーソルを回す項目（上から順に回る）
                 data-fwd-back … Bボタンで押す項目
               ・音量は range。baseMove が ←→ で増減させる（Aでは動かない）
-              ・言語のボタンは data-lang を持つ。中身の切り替えはまだ無いので、
-                今は押しても案内を出すだけ（Set.js）
+              ・言語のボタンは data-lang を持つ。訳は自前で持たず、ブラウザの
+                翻訳機能に任せる方針なので、押すとその案内を出すだけ（Set.js）
               ・translate="no" … ブラウザの翻訳をかけられても、言語名そのものは
                 訳されると意味が通らなくなるので外しておく
+              ・BGMの audio 要素はここには置かない。sound.js が1つだけ持っていて、
+                画面をまたいで鳴らしている。ここに置くと再生機が2つになる
             --%>
 
             <h1>設定</h1>
@@ -36,9 +38,22 @@
             <button type="button" class="lang-btn" data-lang="ar" data-fwd
                 translate="no">عربي</button>
             <br>
-            <%-- music.mp3 はまだ webapp に置いていない。読めなくても
-                 スライダーは動く（Set.js が読み込み失敗を拾う） --%>
-            <audio id="bgm" src="${pageContext.request.contextPath}/music.mp3" loop></audio>
+            <%-- BGMのオンオフ。←→ で選ぶ（baseMove が radio を見つけて
+                 data-fwd の付いた囲みを「選び直す項目」として扱う）。
+                 今どちらなのかは Set.js が読み込み時に入れる --%>
+            <p>BGM</p>
+            <div class="bgm-list" data-fwd>
+                <label class="bgm-opt">
+                    <input type="radio" name="bgm" value="on" checked>
+                    <span class="bgm-name">オン</span>
+                </label>
+                <label class="bgm-opt">
+                    <input type="radio" name="bgm" value="off">
+                    <span class="bgm-name">オフ</span>
+                </label>
+            </div>
+
+            <br>
             <label for="volume">音量</label>
             <input type="range" id="volume" min="0" max="100" value="50" data-fwd>
 
@@ -51,7 +66,7 @@
             <%-- 操作ガイド（ほかの画面と同じ役目） --%>
             <p class="guide">
                 ↑↓ カーソル移動 / A 決定 / B 戻る<br>
-                音量は ←→ で増減
+                BGMと音量は ←→ で変える
             </p>
 
         </body>

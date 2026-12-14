@@ -1,6 +1,21 @@
 body {
     margin: 0;
-    background: #00113a;
+
+    /* 背景は連打用の絵。
+       ・パスは「このCSSから見た相対」。css/ の1つ上が webapp なので ../img/
+         （CSSでは ${pageContext…} が使えないため、相対で書く）
+       ・メニュー画面と違って暗幕（linear-gradient）は重ねない。
+         もともとゲーム用に暗く描いてある絵なので、重ねると潰れる
+       ・cover/center … 縦横比を保ったまま覆い、切るときは真ん中を残す
+       ・fixed        … 中身が動いても背景は動かさない
+       ・background-color は残す（絵が出るまでと、読めなかったとき用） */
+    background-color: #00113a;
+    background-image: url("../img/rendaBG.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+
     color: white;
     text-align: center;
     font-family: sans-serif;

@@ -80,6 +80,11 @@ ENGINE=InnoDB
 --    guestはログイン認証を通さずに遊ぶための行なので、パスワードは使わない。
 --    password列が NOT NULL なので値を入れているだけのダミー。
 --    (CHECK制約は name='guest' を除外してあるので、この行だけは形式を問われず通る)
+--    color は 0（黒・blackAva.png）。ゲスト専用の番号で、登録画面の
+--    選択肢（1〜10）には出さない。アバターの絵を必ず出せるように、
+--    ゲストにも色を1つ持たせる決まりにしてある（doc/README.md）
+--    ※ すでに作ってあるDBを直すときは
+--      UPDATE players SET color = 0 WHERE name = 'guest';
 INSERT INTO players (name, password, color) VALUES ('guest', '', 0);
 
 -- 2. 設定 (guest にも設定を持たせる場合だけ。lang='ja', vol=50 の既定値が入る)
@@ -88,6 +93,21 @@ INSERT INTO settings (name) VALUES ('guest');
 -- 3. 難易度 (名前は仮。実際に使う名前に直す)
 INSERT INTO level (name) VALUES ('easy'), ('normal'), ('hard');
 
--- 4. ゲーム名 (gameConf.md の8本。作らないものは消す)
-INSERT INTO game (name) VALUES
-  ('連打');
+-- 4. ゲーム名 (画面が出来た5本。gameConf.md の残りは作ってから足す)
+--    name は各ゲームのサーブレットが持っている文字列と同じにすること
+--    (GTapCon / GMindCon / GChikinCon / GLuckCon / GFastCon)
+--    ※ 心理戦は点が無いのでスコア表には出ない (scoreBO の NOSC) が、
+--      行は要る。ランダムモードが「どのゲームが出たか」を game.id で
+--      見分けているため (doc/randMode.md)
+--    ※ 障害物避け (/GEscapeCon) はまだ画面が無いので入れない。
+--      入れるとスコア表に中身の無い列が増える
+--    ※ IGNORE にしてあるので、すでに作ってあるDBにこの5行だけ流しても
+--      足りないゲームが足されるだけで済む (name が UNIQUE)。
+--      ハイスコアの表はこの game テーブルがそのまま列になるので、
+--      行が無いゲームは表に出てこない
+INSERT IGNORE INTO game (name) VALUES
+  ('連打'),
+  ('心理戦'),
+  ('チキンレース'),
+  ('二者択一'),
+  ('早打ち勝負');

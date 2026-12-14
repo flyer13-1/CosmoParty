@@ -2,11 +2,17 @@
 <%@ page import="java.util.List" %>
 
 <%!
-	// アバターカラー番号（players.color の 1〜10）と画像の対応。
-	// 添字0は使わない（0は「色が決まっていない」の意味で来る）。
-	// 大元は SignUp.jsp のカラー選択。色を増やすときは両方に足すこと
+	/** ゲスト（未ログイン）の色。色なしは作らない決まり（doc/README.md） */
+	private static final int GCL = 0;
+
+	// アバターカラー番号（players.color）と画像の対応。
+	// 添字0はゲスト（未ログイン）の黒。登録で選べるのは 1〜10。
+	// ※ 同じ対応を SignUp.jsp（data-ava）・AllResult.jsp（AVA）・
+	//   js/gamepadAPI.js（AVA）にも書いてある。
+	//   色を足す・画像を差し替えるときは4か所とも直すこと。
+	//   一覧と手順は doc/README.md の「アバターカラー対応表」
 	private static final String[] AVA = {
-		"",
+		"blackAva.png",
 		"redAva.png",
 		"orengeAva.png",
 		"yellowAva.png",
@@ -37,6 +43,8 @@
 	//   rankings … 1位から順のプレイヤー番号。無い（直接開いた）ことがある
 	//   scores   … P番号で引く点数。点を持たないゲームでは入らない
 	//   names    … P番号で引く名前。送られていない人は null（番号だけ出す）
+	//   disps    … P番号で引く「点数の代わりに出す文字」。無ければ点数をそのまま出す
+	//              （早打ち勝負は点が「持ち点−合計時間」なので "1.919 秒" が来る）
 	//   cols     … P番号で引くアバターカラー番号（1〜10）。登録のときに選んだ色。
 	//              ゲストや未送信は null（下の colors で番号どおりの色を出す）
 	//   nextUrl  … 「次へ」の行き先（遊び方で変わる）
@@ -44,6 +52,7 @@
 	List<Integer> rankings = (List<Integer>) request.getAttribute("rankings");
 	Integer[] scores = (Integer[]) request.getAttribute("scores");
 	String[] names = (String[]) request.getAttribute("names");
+	String[] disps = (String[]) request.getAttribute("disps");
 	Integer[] cols = (Integer[]) request.getAttribute("cols");
 
 	// 画像のURLを組み立てるのに使う
@@ -76,8 +85,6 @@
         <div class="ranking-area">
 
 <%
-	String[] colors = { "avatar-blue", "avatar-green", "avatar-purple", "avatar-orange" };
-
 	if (rankings != null) {
 		for (int i = 0; i < rankings.size(); i++) {
 			int playerNumber = rankings.get(i);
@@ -89,10 +96,16 @@
 			String nm = (names == null || playerNumber >= names.length)
 					? null : names[playerNumber];
 
+			// 点数の代わりに出す文字。送られていなければ点数をそのまま出す
+			String dp = (disps == null || playerNumber >= disps.length)
+					? null : disps[playerNumber];
+
 			// アバターカラー番号。登録のときに選んだ色で画像を出す。
-			// ゲスト（色なし）や送られていないときは null
+			// ゲスト（未ログイン）や送られていないときは GCL（0＝黒）。
+			// 色なしは作らない決まりなので、必ず絵が出る（doc/README.md）
 			Integer cl = (cols == null || playerNumber >= cols.length)
 					? null : cols[playerNumber];
+			int col = (cl == null) ? GCL : cl.intValue();
 %>
             <div class="player">
 
@@ -100,27 +113,13 @@
                     <%= i + 1 %>位
                 </h2>
 
-<%
-			if (cl != null) {
-%>
                 <!-- 登録のときに選んだ色のアバター。
                      番号と画像の対応はこのファイルの上の AVA。
-                     番号は ResultCon が 1〜10 か確かめてから渡している -->
+                     番号は ResultCon が 0〜10 か確かめてから渡している
+                     （0 はゲスト＝黒） -->
                 <img class="avatar avatar-img"
-                    src="<%= ctx %>/img/<%= AVA[cl.intValue()] %>"
+                    src="<%= ctx %>/img/<%= AVA[col] %>"
                     alt="<%= playerNumber %>Pのアバター">
-<%
-			} else {
-%>
-                <!-- 色が分からない人（ゲスト・ログインしていない）は、
-                     今までどおりP番号どおりの色で出す -->
-                <div class="avatar <%= colors[playerNumber - 1] %>">
-                    <div class="avatar-head"></div>
-                    <div class="avatar-body"></div>
-                </div>
-<%
-			}
-%>
 
                 <!-- プレイヤー番号と名前。「1P：SORA」の形。
                      名前が来ていなければ「1P」だけ。
@@ -130,11 +129,14 @@
                 </div>
 
 <%
-			if (sc != null) {
+			if (dp != null || sc != null) {
 %>
-                <!-- 点数（ゲームごとの数え方。連打なら破壊数） -->
+                <!-- 点数（ゲームごとの数え方。連打なら破壊数）。
+                     点の数字が人に分かりにくいゲームは、代わりに出す文字
+                     （早打ち勝負なら "1.919 秒"）を送ってくるのでそちらを出す。
+                     画面から送られてきた文字なので必ず esc() を通す -->
                 <div class="score-num">
-                    <%= sc %>
+                    <%= (dp != null) ? esc(dp) : String.valueOf(sc) %>
                 </div>
 <%
 			}
