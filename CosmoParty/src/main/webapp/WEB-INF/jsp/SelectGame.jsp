@@ -31,7 +31,9 @@
 
 <title>ゲーム選択</title>
 
-<link rel="stylesheet" href="${pageContext.request.contextPath}/css/SelectGame.css?v=2">
+<link rel="stylesheet" href="${pageContext.request.contextPath}/css/SelectGame.css?v=3">
+<%-- ゲームの説明ポップアップ。抽選画面（Rand）と同じものを使う --%>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/css/popup.css">
 <%-- ボタンの色味は全画面共通。画面のCSSより後ろで読むこと --%>
 <link rel="stylesheet" href="${pageContext.request.contextPath}/css/button.css">
 <script defer type="module" src="${pageContext.request.contextPath}/js/SelectGame.js"></script>
