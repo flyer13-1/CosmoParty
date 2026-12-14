@@ -93,12 +93,21 @@ INSERT INTO settings (name) VALUES ('guest');
 -- 3. 難易度 (名前は仮。実際に使う名前に直す)
 INSERT INTO level (name) VALUES ('easy'), ('normal'), ('hard');
 
--- 4. ゲーム名 (gameConf.md の8本。作らないものは消す)
---    画面が出来たゲームだけ入れている。name は各ゲームのサーブレットが
---    持っている文字列と同じにすること
---    (GTapCon / GChikinCon / GLuckCon / GFastCon)
-INSERT INTO game (name) VALUES
+-- 4. ゲーム名 (画面が出来た5本。gameConf.md の残りは作ってから足す)
+--    name は各ゲームのサーブレットが持っている文字列と同じにすること
+--    (GTapCon / GMindCon / GChikinCon / GLuckCon / GFastCon)
+--    ※ 心理戦は点が無いのでスコア表には出ない (scoreBO の NOSC) が、
+--      行は要る。ランダムモードが「どのゲームが出たか」を game.id で
+--      見分けているため (doc/randMode.md)
+--    ※ 障害物避け (/GEscapeCon) はまだ画面が無いので入れない。
+--      入れるとスコア表に中身の無い列が増える
+--    ※ IGNORE にしてあるので、すでに作ってあるDBにこの5行だけ流しても
+--      足りないゲームが足されるだけで済む (name が UNIQUE)。
+--      ハイスコアの表はこの game テーブルがそのまま列になるので、
+--      行が無いゲームは表に出てこない
+INSERT IGNORE INTO game (name) VALUES
   ('連打'),
+  ('心理戦'),
   ('チキンレース'),
   ('二者択一'),
   ('早打ち勝負');
