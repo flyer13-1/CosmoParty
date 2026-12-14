@@ -110,8 +110,20 @@
 			<!-- 説明・映像エリア -->
 			<div class="popupContent">
 
-				<!-- プレイ映像表示予定エリア -->
-				<div class="movieArea">
+				<!-- プレイ映像。
+				     ・data-video … 動画フォルダのURL（JSは contextPath を知らない）
+				     ・video は1つだけ置いて src を差し替えて使い回す。
+				       ゲームごとに6本並べると、開いていないぶんまで読み込む
+				     ・src はここに書かない。SelectGame.js が開いたゲームのぶんを入れる
+				     ・muted … 無いと自動再生がブラウザに止められる（音は付けない）
+				     ・playsinline … 無いとスマホで勝手に全画面になる
+				     ・preload="none" … 開いたゲームのぶんだけ読む
+				     ・noMovie … 素材がまだ無い印。下の p / span を出して video を
+				       隠す。読めたとき SelectGame.js が外す。
+				       ファイル名の決まりは doc/README.md -->
+				<div class="movieArea noMovie"
+				     data-video="${pageContext.request.contextPath}/video/">
+					<video id="movie" loop muted playsinline preload="none"></video>
 					<p>プレイ映像</p>
 					<span>※後から追加</span>
 				</div>

@@ -35,6 +35,16 @@
      #popupBack                    … ポップアップの戻る（data-fwd）
      .difficultyBtn[data-difficulty]… 難易度（data-fwd）。値は level.id
      #gameStart                    … スタート（data-fwd。初期は disabled）
+     .movieArea[data-video]        … プレイ映像の枠。data-video は動画フォルダのURL
+     #movie                        … プレイ映像（loop muted playsinline）
+
+   【プレイ映像】
+     video/<data-game>.mp4 を開いたゲームのぶんだけ読んで回す。
+     ファイル名はボタンの data-game と同じにしてあるので、対応表は持たない
+     （連打なら video/RapidTap.mp4。決まりは doc/README.md）。
+     素材がまだ無いゲームは .movieArea に noMovie が付いたままになり、
+     「プレイ映像／※後から追加」の文字が出る。mp4 を置けば、ここも
+     JSPもCSSも触らずにそのゲームだけ映像に変わる
    ========================================================== */
 "use strict"; //jsのモード
 import * as GP from "./gamepadAPI.js";
@@ -54,6 +64,8 @@ const dsc = document.getElementById("gameDescription"); // ゲームの説明
 const pBack = document.getElementById("popupBack"); // ポップアップの戻る
 const lvBtns = document.querySelectorAll(".difficultyBtn"); // 難易度
 const start = document.getElementById("gameStart"); // スタート
+const area = document.querySelector(".movieArea"); // プレイ映像の枠
+const mov = document.getElementById("movie"); // プレイ映像そのもの
 
 /* ---- 変数・定数宣言 ---- */
 // ゲームの名前と説明。data-game の値で引く
@@ -101,15 +113,21 @@ const PHP = "popup"; // 段階: ポップアップ
 
 const ACT = "active"; // ポップアップを出すときに付ける class
 const CHS = "chosen"; // 選んだ難易度に付ける class
+const NOMV = "noMovie"; // 映像の素材がまだ無いときに付ける class
 
 const SURL = "StartGame"; // ゲームを始める先（サーブレット）
 
 // コンテキストパス（/CosmoParty）。戻るの href から前を取る
 const ROOT = back.getAttribute("href").replace(/\/[^/]*$/, "");
 
+// 動画フォルダのURL（JSPが data-video で入れる）。
+// 書き忘れたとき undefined がURLに混ざらないよう、空文字で受ける
+const VDIR = area.dataset.video || "";
+
 let pha = PHL; // 今の段階
 let game = ""; // 選んだゲーム（data-game の値）
 let lvid = ""; // 選んだ難易度（level.id）
+let now = ""; // 今どのゲームの映像を読んでいるか（古い返事を見分ける）
 
 /* ==========================================================
    ■ 初期化
@@ -146,6 +164,8 @@ function toList(el) {
 
   ovl.classList.remove(ACT);
 
+  stop(); // 閉じたら止める。流したままだと、見えない所で回り続ける
+
   game = "";
   lvid = "";
 
@@ -178,11 +198,43 @@ function toPopup(el) {
 
   ovl.classList.add(ACT);
 
+  // 開いたゲームの映像に差し替えて回し始める
+  movie(el.dataset.game);
+
   // 開いてからカーソルを集める（閉じている間は display:none で拾えない）
   BM.set(SELP);
 
   // 次に選ぶのは難易度なので、そこにカーソルを置く
   if (lvBtns.length > 0) lvBtns[0].focus();
+}
+
+/* ----------------------------------------------------------
+   movie(gm): そのゲームのプレイ映像に差し替えて回し始める
+   ・ファイル名は data-game と同じ（連打なら RapidTap.mp4）。対応表を
+     別に持つと、ゲームが増えたとき2か所直すことになる
+   ・まず noMovie に戻す。読めたら loadeddata で外れる（下のイベント）。
+     逆向き（読めなかったら付ける）にすると、返事が来るまでの一瞬だけ
+     何も映っていない黒い枠が見えてしまう
+   ---------------------------------------------------------- */
+function movie(gm) {
+  area.classList.add(NOMV);
+  now = gm; // 今どれを読んでいるか。古い返事を見分けるのに使う
+
+  mov.pause();
+  mov.removeAttribute("src"); // src="" は今のページを読みに行くので、消す
+  mov.load(); // 前のゲームの絵と、読みかけを打ち切る
+
+  mov.src = VDIR + gm + ".mp4";
+  mov.play().catch(() => {}); // 自動再生を断られても画面は進める
+}
+
+/* ----------------------------------------------------------
+   stop(): プレイ映像を止める
+   ・次に開いたとき頭から始まるよう、位置も戻す
+   ---------------------------------------------------------- */
+function stop() {
+  mov.pause();
+  mov.currentTime = 0;
 }
 
 /* ==========================================================
@@ -315,6 +367,16 @@ pBack.addEventListener("click", shut);
 
 // スタート
 start.addEventListener("click", send);
+
+// 映像が読めた＝素材がある。文字を引っ込めて映像に場所を譲る。
+// 閉じてすぐ別のゲームを開くと前のゲームの返事が後から届くので、
+// 今読んでいるものと突き合わせてから外す
+mov.addEventListener("loadeddata", () => {
+  if (now === game) area.classList.remove(NOMV);
+});
+
+// 読めなかった＝素材がまだ無い（404）。「準備中」の見た目のままにする
+mov.addEventListener("error", () => area.classList.add(NOMV));
 
 // Esc でポップアップを閉じる（キーボードの人向け。Tab と Enter は素のまま使える）
 document.addEventListener("keydown", (e) => {
