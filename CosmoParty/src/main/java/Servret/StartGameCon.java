@@ -55,7 +55,7 @@ public class StartGameCon extends HttpServlet {
         //   画面があるのは /GMindCon（Mind.jsp）・/GTapCon（GTap.jsp）・
         //   /GChikinCon（GChikin.jsp）・/GLuckCon（GLuck.jsp）・
         //   /GFastCon（GFast.jsp）の5本で、
-        //   残り1本（/GEscapeCon）はまだ「Served at: …」を返すひな形。
+        //   残り1本（障害物避け）はまだ画面が無いので、ここでは受けない。
         //   /RandCon はモード選択の「ランダム」用なので、ここには出てこない。
         String destination;
 
@@ -69,9 +69,13 @@ public class StartGameCon extends HttpServlet {
                 destination = "/GTapCon";
                 break;
 
-            case "Obstacle": // 障害物避け
-                destination = "/GEscapeCon";
-                break;
+            // 障害物避け（Obstacle）はまだ画面が無いので受けない。
+            // ゲーム選択の画面もボタンを disabled にしてあるが、ここを開けて
+            // おくと「Served at: …」のひな形へ飛べてしまうため、default の
+            // 400 に落とす。作ったら下の2行を戻すだけでよい
+            //   case "Obstacle": // 障害物避け
+            //       destination = "/GEscapeCon";
+            //       break;
 
             case "ChickenRace": // チキンレース
                 destination = "/GChikinCon";
@@ -92,7 +96,6 @@ public class StartGameCon extends HttpServlet {
                 return;
         }
 
-        System.out.println("test");
         // ゲームのControllerへ遷移
         response.sendRedirect(
             request.getContextPath() + destination
