@@ -58,6 +58,8 @@
            ゲーム中に出すと邪魔になるため
          ・data-fwd は付けない。押すものではないので、コントローラの
            カーソルは止まらなくてよい --%>
-    <p class="credit">BGM「おさかなシャトルⅡ」DOVA-SYNDROME</p>
+    <p class="credit">
+      BGM「おさかなシャトルⅡ」Hupple / DOVA-SYNDROME
+    </p>
   </body>
 </html>
