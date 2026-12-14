@@ -51,6 +51,11 @@
 "use strict"; //jsのモード
 import * as GP from "./gamepadAPI.js";
 import * as NT from "./notice.js";
+// 隕石を撃ち落としたときの音。音のファイル名は sound.js が持っているので、
+// ここでは呼び名（SE）だけ知っていればよい。
+// ※ sound.js は読み込むとBGMも鳴らし始めるので、この画面のJSPは
+//   body に data-bgm="off" を付けて断っている（ゲームの音を邪魔しないため）
+import * as SD from "./sound.js";
 
 /* ==========================================================
    ■ 要素の宣言
@@ -94,6 +99,9 @@ const lv = LV[game.dataset.lv] || LV[LVD];
 const COOL = 200;
 
 const MAXD = 1000; // 開始時の距離（m）。引きつけ距離の上限でもある
+
+// 隕石を撃ち落としたときの効果音の呼び名（sound.js の SRC）
+const SE = "explode";
 
 // コントローラを見る間隔（ミリ秒）。画面の更新（約16.7msに1回）に合わせると、
 // それより短い「押してすぐ離す」を丸ごと取りこぼす。狙った瞬間で撃つゲームなので
@@ -352,6 +360,8 @@ function fire(s) {
   s.cool.textContent = "FIRE!!";
   s.stat.textContent = "DESTROYED!";
   s.stat.classList.add("success");
+
+  SD.play(SE);
 
   s.met.style.display = "none";
 

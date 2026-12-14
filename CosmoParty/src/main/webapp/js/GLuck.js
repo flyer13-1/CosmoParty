@@ -55,6 +55,11 @@
 "use strict"; //jsのモード
 import * as GP from "./gamepadAPI.js";
 import * as NT from "./notice.js";
+// 被弾したときの音。音のファイル名は sound.js が持っているので、
+// ここでは呼び名（SE）だけ知っていればよい。
+// ※ sound.js は読み込むとBGMも鳴らし始めるので、この画面のJSPは
+//   body に data-bgm="off" を付けて断っている（ゲームの音を邪魔しないため）
+import * as SD from "./sound.js";
 
 /* ==========================================================
    ■ 要素の宣言
@@ -93,6 +98,10 @@ const lv = LV[game.dataset.lv] || LV[LVD];
 
 const ROUND = lv.round; // 1ラウンドの長さ（秒）
 const SHOW = 2500; // 判定を見せる時間（ミリ秒）
+
+// 被弾したときの効果音の呼び名（sound.js の SRC）。
+// 同じラウンドで何人やられても鳴らすのは1回だけ（人数ぶん重なるのを防ぐ）
+const SE = "explode";
 const END_WAIT = 2500; // 優勝を見せる時間（ミリ秒）。経ったらリザルトへ
 
 const SPD = 0.18; // 移動の速さ（1秒で画面の何割動くか）
@@ -282,6 +291,8 @@ function judge() {
     areaA.classList.add("areaDanger");
   }
 
+  let shot = false; // このラウンドで誰か被弾したか
+
   pls.forEach((s) => {
     if (!s.alive) return;
 
@@ -290,9 +301,12 @@ function judge() {
       s.el.classList.add("safePlayer");
     } else {
       s.alive = false;
+      shot = true;
       boom(s);
     }
   });
+
+  if (shot) SD.play(SE);
 
   const alive = pls.filter((s) => s.alive).length;
 

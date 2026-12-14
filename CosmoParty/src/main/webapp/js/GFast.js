@@ -60,6 +60,11 @@
 "use strict"; //jsのモード
 import * as GP from "./gamepadAPI.js";
 import * as NT from "./notice.js";
+// 隕石を撃ち落としたときの音。音のファイル名は sound.js が持っているので、
+// ここでは呼び名（SE）だけ知っていればよい。
+// ※ sound.js は読み込むとBGMも鳴らし始めるので、この画面のJSPは
+//   body に data-bgm="off" を付けて断っている（ゲームの音を邪魔しないため）
+import * as SD from "./sound.js";
 
 /* ==========================================================
    ■ 要素の宣言
@@ -102,6 +107,10 @@ const WRND = 2000; // そこに足すばらつき（ミリ秒）
 const NEXT = 1500; // 1回終わってから次を待つ時間（ミリ秒）
 
 const PEN = 1000; // フライングの罰（ミリ秒）
+
+// 隕石を撃ち落としたときの効果音の呼び名（sound.js の SRC）。
+// 鳴らすのは壊れた1回だけ。当てた人ごとに鳴らすと人数ぶん重なる
+const SE = "explode";
 
 // 点に直すときの持ち点（ミリ秒）。合計時間が短いほど点が高くなる。
 // 使い切った（10秒より遅い）人は0点。本物3回ぶんなので、ふつうに遊べば
@@ -452,6 +461,8 @@ function shoot(p) {
 
   obj.classList.add("boom");
   message.textContent = "隕石破壊！";
+
+  SD.play(SE);
 
   window.setTimeout(() => {
     obj.classList.remove("boom");

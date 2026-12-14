@@ -1,5 +1,10 @@
 import * as GP from "./gamepadAPI.js";
 import * as NT from "./notice.js";
+// タンクが爆発したときの音。音のファイル名は sound.js が持っているので、
+// ここでは呼び名（SE）だけ知っていればよい。
+// ※ sound.js は読み込むとBGMも鳴らし始めるので、この画面のJSPは
+//   body に data-bgm="off" を付けて断っている（ゲームの音を邪魔しないため）
+import * as SD from "./sound.js";
 
 // ここにあった GP.setTar(4); は消した。
 // setTar() は選択人数を sessionStorage に保存するので、この画面を一度
@@ -13,6 +18,9 @@ const mask = document.getElementById("mask");
 const player = document.getElementById("player");
 const hose = document.getElementById("hose");
 const log = document.getElementById("log");
+
+// タンクが爆発したときの効果音の呼び名（sound.js の SRC）
+const SE = "explode";
 // 「現在のターン」の行は画面から外した（誰の番かはアバターとログで分かる）。
 // 戻すときは Mind.jsp に <span id="turn"> を置いて、
 // ここと who() を使っている3か所で textContent を入れ直す
@@ -269,6 +277,8 @@ function gameLoop() {
 
             log.textContent =
                 `💥 ${who(currentPlayer)} が爆発！`;
+
+            SD.play(SE);
 
             alive[currentPlayer] = false;
 

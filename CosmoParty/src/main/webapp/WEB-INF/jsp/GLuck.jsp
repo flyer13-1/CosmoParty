@@ -15,7 +15,10 @@
         src="${pageContext.request.contextPath}/js/GLuck.js"></script>
 </head>
 
-<body>
+<%-- data-bgm="off" … この画面ではBGMを鳴らさない印（sound.js が見る）。
+     爆発音のために sound.js を読み込むが、そのままだとBGMまで鳴り出す。
+     ゲームの音を邪魔しないよう断っている --%>
+<body data-bgm="off">
 
 <%--
   ・人数は人数選択の画面で決めた値を使う（この画面では選ばせない）
